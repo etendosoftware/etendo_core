@@ -19,7 +19,12 @@
 
 package org.openbravo.erpCommon.instancemanagement;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.mutable.MutableBoolean;
@@ -116,6 +121,53 @@ public class InstanceManagementAction extends Action {
   }
 
   /**
+   * URL-decodes a parameter value if it contains percent-encoded characters.
+   * The classic Openbravo UI encodes form field values with encodeURIComponent() before
+   * serializing them into the paramValues JSON, resulting in values like %2F instead of /.
+   * A valid RSA public key in Base64 format never contains %, so it is safe to always
+   * decode when % is present without risking corruption of values coming from the new UI.
+   */
+  private String urlDecodeIfNeeded(String value) {
+    if (value != null && value.contains("%")) {
+      try {
+        return URLDecoder.decode(value, StandardCharsets.UTF_8.name());
+      } catch (Exception e) {
+        log.warn("Failed to URL-decode parameter value, using as-is: {}", e.getMessage());
+      }
+    }
+    return value;
+  }
+
+  /**
+   * Returns the content of the activation file. When the process is executed from the UI, the file
+   * is sent as a binary part of a multipart request, so it is available in the request parameters
+   * as an InputStream and not in the JSON parameters (which only hold the file name). If there is
+   * no uploaded file, the "fileContent" JSON parameter is used instead; it may be percent-encoded
+   * when it comes from the classic UI.
+   */
+  private String readFileContent(JSONObject parameters) throws IOException {
+    Map<String, Object> requestParameters = getRequestParameters();
+    if (requestParameters != null && requestParameters.get(FILE_CONTENT) instanceof Map) {
+      Object content = ((Map<?, ?>) requestParameters.get(FILE_CONTENT)).get(PARAM_FILE_CONTENT);
+      if (content instanceof InputStream) {
+        try (InputStream in = (InputStream) content) {
+          return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+      }
+    }
+    return urlDecodeIfNeeded(parameters.optString(FILE_CONTENT));
+  }
+
+  /**
+   * Resolves the message keys (e.g. @Success@) of a message into their translated text using the
+   * current user language. Unknown keys are left untouched.
+   */
+  private String translate(String message) {
+    VariablesSecureApp vars = RequestContext.get().getVariablesSecureApp();
+    return Utility.parseTranslation(new DalConnectionProvider(false), vars, vars.getLanguage(), message);
+  }
+
+  /**
    * Handles the activation of an instance
    */
   private ActionResult handleActivate(JSONObject parameters) {
@@ -123,9 +175,11 @@ public class InstanceManagementAction extends Action {
     ResponseActionsBuilder responseActions = getResponseBuilder();
 
     try {
-      // Get parameters from the request (coming from the UI form)
-      // If publicKey is not in parameters, get it from ActivationKey
-      String publicKey = parameters.optString(PUBLIC_KEY, "");
+      // Get parameters from the request (coming from the UI form).
+      // The classic UI sends paramValues with encodeURIComponent()-encoded values, so
+      // we must URL-decode the publicKey before passing it to the activation process.
+      // If publicKey is not in parameters, get it from ActivationKey.
+      String publicKey = urlDecodeIfNeeded(parameters.optString(PUBLIC_KEY, ""));
       if (publicKey.isEmpty()) {
         ActivationKey ak = ActivationKey.getInstance();
         if (ak.hasActivationKey()) {
@@ -135,12 +189,13 @@ public class InstanceManagementAction extends Action {
       String purpose = parameters.optString(PURPOSE, "");
       String instanceNo = parameters.optString(INSTANCE_NO, "");
       OBError processResult = activateCancelRemote(publicKey, purpose, instanceNo, true);
+      String processMessage = translate(processResult.getMessage());
 
       if (StringUtils.equals(SUCCESS, processResult.getType())) {
         result.setType(Result.Type.SUCCESS);
-        result.setMessage(processResult.getMessage());
+        result.setMessage(processMessage);
         responseActions.showMsgInProcessView(ResponseActionsBuilder.MessageType.SUCCESS,
-            processResult.getMessage());
+            processMessage);
         responseActions.setRefreshParent(true);
 
         // Check for heartbeat warning
@@ -158,9 +213,9 @@ public class InstanceManagementAction extends Action {
         }
       } else {
         result.setType(Result.Type.ERROR);
-        result.setMessage(processResult.getMessage());
+        result.setMessage(processMessage);
         responseActions.showMsgInProcessView(ResponseActionsBuilder.MessageType.ERROR,
-            processResult.getMessage());
+            processMessage);
 
         // Enable retry on failure
         responseActions.retryExecution();
@@ -276,18 +331,19 @@ public class InstanceManagementAction extends Action {
       String purpose = ActivationKey.getInstance().getProperty(PURPOSE);
 
       OBError processResult = activateCancelRemote(publicKey, purpose, instanceNo, false);
+      String processMessage = translate(processResult.getMessage());
 
       if (StringUtils.equals(SUCCESS, processResult.getType())) {
         result.setType(Result.Type.SUCCESS);
-        result.setMessage(processResult.getMessage());
+        result.setMessage(processMessage);
         responseActions.showMsgInProcessView(ResponseActionsBuilder.MessageType.SUCCESS,
-            processResult.getMessage());
+            processMessage);
         responseActions.setRefreshParent(true);
       } else {
         result.setType(Result.Type.ERROR);
-        result.setMessage(processResult.getMessage());
+        result.setMessage(processMessage);
         responseActions.showMsgInProcessView(ResponseActionsBuilder.MessageType.ERROR,
-            processResult.getMessage());
+            processMessage);
 
         // Enable retry on failure
         responseActions.retryExecution();
@@ -317,16 +373,17 @@ public class InstanceManagementAction extends Action {
     ResponseActionsBuilder responseActions = getResponseBuilder();
 
     try {
-      // Get publicKey from request parameters (coming from the UI form)
-      // If not provided, get it from ActivationKey
-      String publicKey = parameters.optString(PUBLIC_KEY, "");
+      // Get publicKey from request parameters (coming from the UI form).
+      // URL-decode in case the classic UI sent percent-encoded values.
+      // If not provided, get it from ActivationKey.
+      String publicKey = urlDecodeIfNeeded(parameters.optString(PUBLIC_KEY, ""));
       if (publicKey.isEmpty()) {
         ActivationKey ak = ActivationKey.getInstance();
         if (ak.hasActivationKey()) {
           publicKey = ak.getPublicKey();
         }
       }
-      String fileContent = parameters.optString(FILE_CONTENT);
+      String fileContent = readFileContent(parameters);
 
       if (fileContent == null || fileContent.isEmpty()) {
         result.setType(Result.Type.ERROR);
@@ -356,13 +413,14 @@ public class InstanceManagementAction extends Action {
 
       OBError msg = (OBError) pb.getResult();
       Result.Type resultType = Result.Type.valueOf(msg.getType().toUpperCase());
+      String translatedMessage = translate(msg.getMessage());
       result.setType(resultType);
-      result.setMessage(msg.getMessage());
+      result.setMessage(translatedMessage);
 
       // Show message based on result type
       ResponseActionsBuilder.MessageType msgType = ResponseActionsBuilder.MessageType.valueOf(
           msg.getType().toUpperCase());
-      responseActions.showMsgInProcessView(msgType, msg.getMessage());
+      responseActions.showMsgInProcessView(msgType, translatedMessage);
 
       if (resultType == Result.Type.SUCCESS) {
         responseActions.setRefreshParent(true);

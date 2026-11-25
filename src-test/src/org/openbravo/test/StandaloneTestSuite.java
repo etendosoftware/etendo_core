@@ -19,8 +19,10 @@
 
 package org.openbravo.test;
 
+import org.junit.platform.suite.api.ExcludeClassNamePatterns;
 import org.junit.platform.suite.api.SelectClasses;
 import org.junit.platform.suite.api.Suite;
+import org.openbravo.advpaymentmngt.process.FINPaymentMonitorProcessQueryTest;
 import org.openbravo.advpaymentmngt.suite.AdvPaymentMngtTestSuite;
 import org.openbravo.authentication.hashing.PasswordHashing;
 import org.openbravo.base.secureApp.AllowedCrossDomainsHandlerTest;
@@ -79,8 +81,18 @@ import org.openbravo.client.application.test.db.model.triggers.ProcessTest;
 import org.openbravo.client.application.test.event.DatasourceEventObserver;
 import org.openbravo.client.application.test.event.PersistanceObserver;
 import org.openbravo.client.kernel.CSSMinifier;
+import org.openbravo.client.kernel.KernelUtilsIntegrationTest;
+import org.openbravo.client.application.report.ReportingUtilsIntegrationTest;
+import org.openbravo.service.json.DefaultJsonDataServiceIntegrationTest;
+import org.openbravo.erpCommon.utility.DimensionDisplayUtilityIntegrationTest;
+import org.openbravo.erpCommon.utility.OBCurrencyUtilsIntegrationTest;
+import org.openbravo.email.ResolvedSmtpConfigTest;
+import org.openbravo.email.SmtpCascadeResolverTest;
+import org.openbravo.email.actionhandler.TestSmtpConnectionActionHandlerTest;
+import org.openbravo.email.event.DefaultSmtpConfigEventHandlerTest;
 import org.openbravo.erpCommon.ad_callouts.LandedCostTypeTest;
 import org.openbravo.erpCommon.info.ClassicSelectorTest;
+import org.openbravo.erpCommon.utility.poc.EmailManagerTest;
 import org.openbravo.erpReports.PrintControllerHookTest;
 import org.openbravo.erpReports.ReportTaxPaymentJRTest;
 import org.openbravo.erpReports.RptC_InvoiceTest;
@@ -121,6 +133,7 @@ import org.openbravo.test.costing.TestIssue37279;
 import org.openbravo.test.costing.TestIssue39616;
 import org.openbravo.test.costing.TestIssue39888;
 import org.openbravo.test.createInvoiceFromOrder.CreateOrderFromQuotationTest;
+import org.openbravo.test.createlinesfrom.AlternateTaxBaseAmountProratingTest;
 import org.openbravo.test.createlinesfrom.CreateLinesFromTest;
 import org.openbravo.test.dal.AdminContextTest;
 import org.openbravo.test.dal.ComputedColumnsTest;
@@ -154,6 +167,7 @@ import org.openbravo.test.expression.OBBindingsTest;
 import org.openbravo.test.generalsetup.enterprise.organization.ADOrgPersistInfoTestSuite;
 import org.openbravo.test.inventoryStatus.InventoryStatusTest;
 import org.openbravo.test.invoice.CloneInvoiceTest;
+import org.openbravo.test.invoice.InvoiceDimensionsFromShipmentTest;
 import org.openbravo.test.materialMgmt.invoiceFromShipment.InvoiceFromShipmentTest;
 import org.openbravo.test.materialMgmt.iscompletelyinvoicedshipment.IsCompletelyInvoicedShipment;
 import org.openbravo.test.materialMgmt.linevalidation.GoodMovementTest;
@@ -177,6 +191,7 @@ import org.openbravo.test.productStatus.ProductStatusTest;
 import org.openbravo.test.purchaseOrder.PurchaseOrderStatus;
 import org.openbravo.test.referencedinventory.ReferencedInventoryTestSuite;
 import org.openbravo.test.reporting.AllJrxmlCompilation;
+import org.openbravo.test.reporting.BPContactEmailSelectorTest;
 import org.openbravo.test.reporting.CompiledReportsCacheTest;
 import org.openbravo.test.reporting.ReportingUtilsTest;
 import org.openbravo.test.role.RoleTestSuite;
@@ -205,6 +220,7 @@ import org.openbravo.test.system.Issue29934Test;
 import org.openbravo.test.system.JSONSerialization;
 import org.openbravo.test.system.OBPropertiesProviderTest;
 import org.openbravo.test.system.Sessions;
+import org.openbravo.test.system.SystemInfoHostTest;
 import org.openbravo.test.system.SystemServiceTest;
 import org.openbravo.test.system.SystemValidatorTest;
 import org.openbravo.test.system.TestInfrastructure;
@@ -262,6 +278,7 @@ import org.openbravo.userinterface.selectors.test.ExpressionsTest;
 
     // Create Lines From refactor
     CreateLinesFromTest.class,
+    AlternateTaxBaseAmountProratingTest.class,
 
     // AD_IsOrgIncluded
     Ad_isorgincludedTest.class, //
@@ -442,6 +459,7 @@ import org.openbravo.userinterface.selectors.test.ExpressionsTest;
     CancelAndReplaceTest.class, //
 
     // Automatic Invoice from Goods Shipment
+    InvoiceDimensionsFromShipmentTest.class,
     InvoiceFromShipmentTest.class,
 
     // Clone Invoice
@@ -488,6 +506,7 @@ import org.openbravo.userinterface.selectors.test.ExpressionsTest;
 
     // AdvPayment
     AdvPaymentMngtTestSuite.class, //
+    FINPaymentMonitorProcessQueryTest.class, //
 
     // scheduling
     OpenbravoPostgreJDBCDelegateTest.class, //
@@ -496,6 +515,7 @@ import org.openbravo.userinterface.selectors.test.ExpressionsTest;
     JobInitializationListenerTest.class, //
     ProcessGroupTest.class, //
     SchedulerTimeUtilsTest.class, //
+    SystemInfoHostTest.class, //
     GroupInfoTest.class, //
     JobDetailProviderTest.class, //
     ProcessMonitorTest.class, //
@@ -521,6 +541,21 @@ import org.openbravo.userinterface.selectors.test.ExpressionsTest;
 
     // RptMA_ProcessPlan
     RptMA_ProcessPlanTest.class,
+
+    // Core coverage — integration tests
+    OBCurrencyUtilsIntegrationTest.class,
+    DimensionDisplayUtilityIntegrationTest.class,
+    KernelUtilsIntegrationTest.class,
+    ReportingUtilsIntegrationTest.class,
+    DefaultJsonDataServiceIntegrationTest.class,
+
+    // Email
+    BPContactEmailSelectorTest.class,
+    ResolvedSmtpConfigTest.class,
+    SmtpCascadeResolverTest.class,
+    TestSmtpConnectionActionHandlerTest.class,
+    EmailManagerTest.class,
+    DefaultSmtpConfigEventHandlerTest.class,
 
     // base.secureApp
     AllowedCrossDomainsHandlerTest.class,
@@ -587,6 +622,36 @@ import org.openbravo.userinterface.selectors.test.ExpressionsTest;
 
     // service.db
     ClientImportProcessorTest.class,
+})
+@ExcludeClassNamePatterns({
+    // Coverage unit tests (mockito-based) excluded to avoid interference with integration tests
+    "org.openbravo.costing.AverageAlgorithmTest",
+    "org.openbravo.costing.AverageCostAdjustmentTest",
+    "org.openbravo.costing.CostingRuleProcessActionHandlerTest",
+    "org.openbravo.costing.CostingRuleProcessOnProcessHandlerTest",
+    "org.openbravo.service.db.ClientImportEntityResolverTest",
+    "org.openbravo.erpCommon.ad_process.AcctServerProcessTest",
+    "org.openbravo.erpCommon.ad_process.AlertProcessTest",
+    "org.openbravo.erpCommon.ad_process.ApplyModulesTest",
+    "org.openbravo.erpCommon.ad_process.CalculatePromotionsTest",
+    "org.openbravo.erpCommon.ad_process.CashBankOperationsTest",
+    "org.openbravo.erpCommon.ad_process.CreateCashFlowStatementTest",
+    "org.openbravo.erpCommon.ad_process.CreateCustomModuleTest",
+    "org.openbravo.erpCommon.ad_process.assets.AssetLinearDepreciationMethodProcessTest",
+    "org.openbravo.common.actionhandler.ChangeInventoryStatusActionHandlerTest",
+    "org.openbravo.common.actionhandler.CheckAvailableCreditActionHandlerTest",
+    "org.openbravo.common.actionhandler.copyfromorderprocess.CopyFromOrdersProcessFilterExpressionTest",
+    "org.openbravo.common.actionhandler.createlinesfromprocess.CreateInvoiceLinesFromInOutLinesTest",
+    "org.openbravo.common.actionhandler.createlinesfromprocess.CreateInvoiceLinesFromOrderLinesTest",
+    "org.openbravo.common.filterexpression.AgingGeneralLedgerFilterExpressionTest",
+    "org.openbravo.common.datasource.CostingTransactionsHQLTransformerTest",
+    "org.openbravo.portal.AccountCancelledEmailBodyTest",
+    "org.openbravo.portal.AccountCancelledEmailGeneratorTest",
+    "org.openbravo.role.inheritance.access.AccessTypeInjectorTest",
+    "org.openbravo.role.inheritance.access.AlertRecipientAccessInjectorTest",
+    "org.openbravo.base.secureApp.DefaultValidationExceptionTest",
+    "org.openbravo.base.secureApp.DefaultValuesDataTest",
+    "org.openbravo.service.db.DataImportServiceTest",
 })
 public class StandaloneTestSuite {
 }

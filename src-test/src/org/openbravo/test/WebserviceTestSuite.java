@@ -51,6 +51,8 @@ import org.openbravo.test.security.UserInfoSessionDataTest;
 import org.openbravo.test.selector.TestSelectorDefaultFilterActionHandler;
 import org.openbravo.test.views.ETagGeneration;
 
+import com.etendoerp.common.rest.MessagesTrlWebServiceTest;
+
 /**
  * This test suite is called from the ant task run.webservice.tests by the CI server. It contains
  * all the test cases that require Tomcat to be running, for example tests including web service
@@ -73,6 +75,7 @@ import org.openbravo.test.views.ETagGeneration;
     ProductSelectorDataSourceTest.class, //
     TestComboDatasource.class, //
     FKDropDownDatasource.class, //
+    MessagesTrlWebServiceTest.class, //
     FICTest.class, //
     HQLDataSourceTest.class, //
     LogDatasourceTest.class, //

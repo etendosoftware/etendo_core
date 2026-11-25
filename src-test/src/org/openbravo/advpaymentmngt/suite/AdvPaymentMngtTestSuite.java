@@ -59,6 +59,7 @@ import org.openbravo.advpaymentmngt.filterexpression.TransactionAddPaymentDefaul
 import org.openbravo.advpaymentmngt.filterexpression.TransactionAddPaymentDisplayLogicsTest;
 import org.openbravo.advpaymentmngt.filterexpression.TransactionAddPaymentReadOnlyLogicsTest;
 import org.openbravo.advpaymentmngt.hook.PaymentProcessOrderHookTest;
+import org.openbravo.advpaymentmngt.hqlinjections.AccountingFactEndYearTransformerTest;
 import org.openbravo.advpaymentmngt.hqlinjections.AddPaymentCreditToUseInjectorTest;
 import org.openbravo.advpaymentmngt.hqlinjections.AddPaymentGLItemInjectorTest;
 import org.openbravo.advpaymentmngt.hqlinjections.AddPaymentOrderInvoicesTransformerTest;
@@ -69,6 +70,7 @@ import org.openbravo.advpaymentmngt.process.RecordID2FillingTest;
 import org.openbravo.advpaymentmngt.test.DocumentNumberGeneration;
 import org.openbravo.advpaymentmngt.test.FinancialAccountTest;
 import org.openbravo.advpaymentmngt.test.PaymentMethodTest;
+import org.openbravo.advpaymentmngt.test.PaymentScheduleDetailOrgTest;
 import org.openbravo.advpaymentmngt.test.PaymentTest_01;
 import org.openbravo.advpaymentmngt.test.PaymentTest_02;
 import org.openbravo.advpaymentmngt.test.PaymentTest_03;
@@ -117,6 +119,7 @@ import org.openbravo.advpaymentmngt.utility.ValueTest;
     MatchStatementActionHandlerTest.class,
 
     // tests hqlinjections
+    AccountingFactEndYearTransformerTest.class,
     AddPaymentCreditToUseInjectorTest.class,
     AddPaymentGLItemInjectorTest.class,
     AddPaymentOrderInvoicesTransformerTest.class,
@@ -187,6 +190,7 @@ import org.openbravo.advpaymentmngt.utility.ValueTest;
     PaymentTest_06.class,
     PaymentTest_11.class,
     ReversePaymentTest.class,
+    PaymentScheduleDetailOrgTest.class,
     FinancialAccountTest.class,
     PaymentMethodTest.class,
     APRMActionHandlerTest.class,

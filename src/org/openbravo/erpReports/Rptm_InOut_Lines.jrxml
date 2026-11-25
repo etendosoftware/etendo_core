@@ -33,19 +33,20 @@
             FROM M_PRODUCT_CUSTOMER 
             WHERE M_PRODUCT_CUSTOMER.M_PRODUCT_ID=M_INOUTLINE.M_PRODUCT_ID
             AND M_PRODUCT_CUSTOMER.C_BPARTNER_ID=M_INOUT.C_BPARTNER_ID)
-            ,M_PRODUCT.NAME) AS NAME,SUM(M_INOUTLINE.MOVEMENTQTY) AS MOVEMENTQTY, M_ATTRIBUTESETINSTANCE.LOT || ' - ' || M_ATTRIBUTESETINSTANCE.GUARANTEEDATE AS LOT,
-            REPLACE(M_INOUTLINE.DESCRIPTION, CHR(10), '') AS LLOT, REPLACE(M_INOUT.DESCRIPTION, CHR(10), '') AS DESCRIPTION, M_PRODUCT.UPC, C_UOM.NAME AS UOM
+            ,M_PRODUCT.NAME, M_INOUTLINE.DESCRIPTION) AS NAME,SUM(M_INOUTLINE.MOVEMENTQTY) AS MOVEMENTQTY, M_ATTRIBUTESETINSTANCE.LOT || ' - ' || M_ATTRIBUTESETINSTANCE.GUARANTEEDATE AS LOT,
+            REPLACE(M_INOUTLINE.DESCRIPTION, CHR(10), '') AS LLOT, REPLACE(M_INOUT.DESCRIPTION, CHR(10), '') AS DESCRIPTION, M_PRODUCT.UPC, C_UOM.NAME AS UOM,
+            COALESCE(M_INOUTLINE.ISDESCRIPTION, 'N') AS ISDESCRIPTION
         FROM M_INOUTLINE left join C_ORDERLINE on M_INOUTLINE.C_ORDERLINE_ID = C_ORDERLINE.C_ORDERLINE_ID
                          left join C_ORDER on C_ORDERLINE.C_ORDER_ID = C_ORDER.C_ORDER_ID
-                         left join M_ATTRIBUTESETINSTANCE on M_INOUTLINE.M_ATTRIBUTESETINSTANCE_ID = M_ATTRIBUTESETINSTANCE.M_ATTRIBUTESETINSTANCE_ID,
-             M_INOUT, M_PRODUCT, C_UOM
+                         left join M_ATTRIBUTESETINSTANCE on M_INOUTLINE.M_ATTRIBUTESETINSTANCE_ID = M_ATTRIBUTESETINSTANCE.M_ATTRIBUTESETINSTANCE_ID
+                         left join M_PRODUCT on M_INOUTLINE.M_PRODUCT_ID = M_PRODUCT.M_PRODUCT_ID
+                         left join C_UOM on M_PRODUCT.C_UOM_ID = C_UOM.C_UOM_ID,
+             M_INOUT
         WHERE M_INOUT.M_INOUT_ID = M_INOUTLINE.M_INOUT_ID
-        AND M_INOUTLINE.M_PRODUCT_ID = M_PRODUCT.M_PRODUCT_ID
         AND M_INOUT.M_INOUT_ID = '$P!{M_INOUT_ID}'
-        AND M_PRODUCT.C_UOM_ID = C_UOM.C_UOM_ID
         GROUP BY C_ORDER.DOCUMENTNO, M_INOUT.C_BPARTNER_ID, C_ORDER.POREFERENCE, M_PRODUCT.VALUE, M_INOUTLINE.M_PRODUCT_ID, M_PRODUCT.NAME, M_ATTRIBUTESETINSTANCE.LOT,
-        M_ATTRIBUTESETINSTANCE.GUARANTEEDATE, M_INOUT.DESCRIPTION, M_INOUTLINE.DESCRIPTION, M_PRODUCT.UPC, C_UOM.NAME
-        ORDER BY C_ORDER.DOCUMENTNO, M_PRODUCT.NAME]]></query>
+        M_ATTRIBUTESETINSTANCE.GUARANTEEDATE, M_INOUT.DESCRIPTION, M_INOUTLINE.DESCRIPTION, M_PRODUCT.UPC, C_UOM.NAME, COALESCE(M_INOUTLINE.ISDESCRIPTION, 'N')
+        ORDER BY C_ORDER.DOCUMENTNO, M_PRODUCT.NAME, MIN(M_INOUTLINE.LINE)]]></query>
 	<field name="value" class="java.lang.String"/>
 	<field name="name" class="java.lang.String"/>
 	<field name="movementqty" class="java.math.BigDecimal"/>
@@ -54,6 +55,7 @@
 	<field name="description" class="java.lang.String"/>
 	<field name="upc" class="java.lang.String"/>
 	<field name="uom" class="java.lang.String"/>
+	<field name="isdescription" class="java.lang.String"/>
 	<group name="M_INOUT_ID">
 		<expression><![CDATA[$P{M_INOUT_ID}]]></expression>
 		<groupHeader>
@@ -129,10 +131,12 @@
 		<band height="17" splitType="Stretch">
 			<element kind="frame" uuid="8402283f-3a9a-424a-8667-2861e3897b51" key="frame-1" stretchType="ContainerHeight" x="0" y="0" width="482" height="16" style="Detail_Line">
 				<element kind="textField" uuid="13597421-9850-4f65-b6d6-e62bfdfed331" key="textField-5" x="386" y="0" width="35" height="16" forecolor="#000000" fontSize="8.0" blankWhenNull="false" vTextAlign="Middle" style="default">
+					<printWhenExpression><![CDATA["N".equals($F{isdescription})]]></printWhenExpression>
 					<expression><![CDATA[" " + $F{uom}]]></expression>
 				</element>
 			</element>
 			<element kind="textField" uuid="e1ce06e4-4f0e-492f-9efd-779ae7b116a3" key="textField-1" x="0" y="0" width="90" height="16" forecolor="#000000" fontSize="8.0" textAdjust="StretchHeight" blankWhenNull="false" vTextAlign="Middle" style="default">
+				<printWhenExpression><![CDATA["N".equals($F{isdescription})]]></printWhenExpression>
 				<expression><![CDATA[" " + $F{value}]]></expression>
 				<box style="default">
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -151,6 +155,7 @@
 				</box>
 			</element>
 			<element kind="textField" uuid="a73b2096-8fd2-4ba9-beef-e1af56e86615" key="textField-3" x="255" y="0" width="130" height="16" forecolor="#000000" fontSize="8.0" textAdjust="StretchHeight" blankWhenNull="false" vTextAlign="Middle" style="default">
+				<printWhenExpression><![CDATA["N".equals($F{isdescription})]]></printWhenExpression>
 				<expression><![CDATA[($F{lot}==null ? " " : " " + $F{lot})]]></expression>
 				<box style="default">
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
@@ -160,6 +165,7 @@
 				</box>
 			</element>
 			<element kind="textField" uuid="56c70f0a-3b29-4ea6-a473-e51a62588b70" key="textField-4" x="422" y="0" width="59" height="16" forecolor="#000000" fontSize="8.0" textAdjust="StretchHeight" blankWhenNull="false" hTextAlign="Right" vTextAlign="Middle" style="default">
+				<printWhenExpression><![CDATA["N".equals($F{isdescription})]]></printWhenExpression>
 				<expression><![CDATA[($F{movementqty}!=null)?$P{NUMBERFORMAT}.format($F{movementqty}) + " " :new String(" ")]]></expression>
 				<box style="default">
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>

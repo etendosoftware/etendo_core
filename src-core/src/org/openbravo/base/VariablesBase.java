@@ -43,6 +43,16 @@ import org.openbravo.utils.FormatUtilities;
  * 
  */
 public class VariablesBase {
+  /**
+   * Request attribute key formerly used to cache the parsed commons-fileupload FileItem list.
+   *
+   * @deprecated Multipart requests are now parsed with the Jakarta Servlet native API
+   *             ({@code HttpServletRequest#getParts()}), whose result is cached by the container
+   *             and can be read several times, so this attribute is no longer set.
+   */
+  @Deprecated
+  public static final String MULTIPART_ITEMS_REQUEST_ATTR = "org.openbravo.multipart.items";
+
   HttpSession session;
   HttpServletRequest httpRequest;
   private String postDataHash = null;
