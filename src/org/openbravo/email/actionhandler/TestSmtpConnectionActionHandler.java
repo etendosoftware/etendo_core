@@ -21,12 +21,12 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 
-import javax.mail.AuthenticationFailedException;
-import javax.mail.MessagingException;
-import javax.mail.PasswordAuthentication;
-import javax.mail.Session;
-import javax.mail.Transport;
-import javax.servlet.ServletException;
+import jakarta.mail.AuthenticationFailedException;
+import jakarta.mail.MessagingException;
+import jakarta.mail.PasswordAuthentication;
+import jakarta.mail.Session;
+import jakarta.mail.Transport;
+import jakarta.servlet.ServletException;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
@@ -162,7 +162,7 @@ public class TestSmtpConnectionActionHandler extends BaseProcessActionHandler {
   protected Session createMailSession(SmtpTestParams params) {
     Properties props = buildSmtpProperties(params);
     if (params.auth) {
-      return Session.getInstance(props, new javax.mail.Authenticator() {
+      return Session.getInstance(props, new jakarta.mail.Authenticator() {
         @Override
         protected PasswordAuthentication getPasswordAuthentication() {
           return new PasswordAuthentication(params.username, params.password);

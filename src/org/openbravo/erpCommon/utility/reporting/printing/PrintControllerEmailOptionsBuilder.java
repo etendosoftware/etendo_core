@@ -8,11 +8,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.Part;
 
-import org.apache.commons.fileupload.FileItem;
 import org.apache.commons.lang3.StringUtils;
 import org.openbravo.base.exception.OBException;
 import org.openbravo.base.secureApp.VariablesSecureApp;
@@ -129,8 +129,8 @@ final class PrintControllerEmailOptionsBuilder {
   }
 
   private void handleAttachmentUpload(PocData[] pocData, List<AttachContent> attachments) {
-    FileItem file = vars.getMultiFile("inpFile");
-    if (file == null || file.getName().equals("")) {
+    Part file = vars.getMultiFile("inpFile");
+    if (file == null || StringUtils.isEmpty(file.getSubmittedFileName())) {
       return;
     }
     if (pocData == null || pocData.length == 0) {
@@ -138,9 +138,9 @@ final class PrintControllerEmailOptionsBuilder {
     }
     AttachContent content = new AttachContent();
     content.setFileName(pocData[0].ourreference.replace('/', '_') + '-'
-        + Utility.formatDate(new Date(), "yyyyMMdd-HHmmss") + '.' + file.getName());
+        + Utility.formatDate(new Date(), "yyyyMMdd-HHmmss") + '.' + file.getSubmittedFileName());
     content.setFileItem(file);
-    content.setId(Utility.formatDate(new Date(), "yyyyMMdd-HHmmss") + '.' + file.getName());
+    content.setId(Utility.formatDate(new Date(), "yyyyMMdd-HHmmss") + '.' + file.getSubmittedFileName());
     content.visible = "hidden";
     if ("Y".equals(vars.getStringParameter(PrintController.PARAM_INP_ARCHIVE))) {
       content.setSelected("true");

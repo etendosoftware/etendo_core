@@ -2,7 +2,7 @@ package org.openbravo.erpCommon.utility.reporting.printing; //NOSONAR
 
 import java.util.Collection;
 
-import javax.servlet.ServletException;
+import jakarta.servlet.ServletException;
 
 import org.openbravo.erpCommon.utility.reporting.DocumentType;
 import org.openbravo.erpCommon.utility.reporting.Report;

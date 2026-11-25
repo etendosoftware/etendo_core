@@ -21,12 +21,11 @@ import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.hibernate.criterion.Order;
-import org.hibernate.criterion.Restrictions;
 import org.openbravo.dal.core.OBContext;
 import org.openbravo.dal.security.OrganizationStructureProvider;
 import org.openbravo.dal.service.OBCriteria;
 import org.openbravo.dal.service.OBDal;
+import org.openbravo.dal.service.Restrictions;
 import org.openbravo.model.ad.access.User;
 import org.openbravo.model.common.enterprise.EmailServerConfiguration;
 import org.openbravo.model.common.enterprise.Organization;
@@ -115,8 +114,8 @@ public class SmtpCascadeResolver {
         .createCriteria(EmailServerConfiguration.class);
     criteria.add(Restrictions.eq(EmailServerConfiguration.PROPERTY_USERCONTACT, user));
     criteria.add(Restrictions.eq(EmailServerConfiguration.PROPERTY_ACTIVE, true));
-    criteria.addOrder(Order.desc(EmailServerConfiguration.PROPERTY_DEFAULTCONFIGURATION));
-    criteria.addOrder(Order.desc(EmailServerConfiguration.PROPERTY_CREATIONDATE));
+    criteria.addOrderBy(EmailServerConfiguration.PROPERTY_DEFAULTCONFIGURATION, false);
+    criteria.addOrderBy(EmailServerConfiguration.PROPERTY_CREATIONDATE, false);
     return criteria.list();
   }
 
@@ -183,8 +182,8 @@ public class SmtpCascadeResolver {
     criteria.add(Restrictions.eq(EmailServerConfiguration.PROPERTY_CLIENT,
         OBContext.getOBContext().getCurrentClient()));
     criteria.add(Restrictions.isNull(EmailServerConfiguration.PROPERTY_USERCONTACT));
-    criteria.addOrder(Order.desc(EmailServerConfiguration.PROPERTY_DEFAULTCONFIGURATION));
-    criteria.addOrder(Order.desc(EmailServerConfiguration.PROPERTY_CREATIONDATE));
+    criteria.addOrderBy(EmailServerConfiguration.PROPERTY_DEFAULTCONFIGURATION, false);
+    criteria.addOrderBy(EmailServerConfiguration.PROPERTY_CREATIONDATE, false);
     return criteria.list();
   }
 
@@ -199,8 +198,8 @@ public class SmtpCascadeResolver {
         OBContext.getOBContext().getCurrentClient()));
     criteria.add(Restrictions.isNull(EmailServerConfiguration.PROPERTY_EMAILCONFIGORGANIZATION));
     criteria.add(Restrictions.isNull(EmailServerConfiguration.PROPERTY_USERCONTACT));
-    criteria.addOrder(Order.desc(EmailServerConfiguration.PROPERTY_DEFAULTCONFIGURATION));
-    criteria.addOrder(Order.desc(EmailServerConfiguration.PROPERTY_CREATIONDATE));
+    criteria.addOrderBy(EmailServerConfiguration.PROPERTY_DEFAULTCONFIGURATION, false);
+    criteria.addOrderBy(EmailServerConfiguration.PROPERTY_CREATIONDATE, false);
     return criteria.list();
   }
 
