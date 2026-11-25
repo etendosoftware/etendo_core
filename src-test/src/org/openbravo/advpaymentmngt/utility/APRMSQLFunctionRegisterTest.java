@@ -11,7 +11,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Map;
 
-import org.hibernate.dialect.function.SQLFunction;
+import org.hibernate.query.sqm.function.SqmFunctionDescriptor;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -79,7 +79,7 @@ public class APRMSQLFunctionRegisterTest {
   public void testGetSQLFunctionsReturnsExpectedFunctions() throws Exception {
     setRDBMS("POSTGRE");
 
-    Map<String, SQLFunction> functions = instance.getSQLFunctions();
+    Map<String, SqmFunctionDescriptor> functions = instance.getSQLFunctions();
 
     assertNotNull(functions);
     assertEquals(2, functions.size());

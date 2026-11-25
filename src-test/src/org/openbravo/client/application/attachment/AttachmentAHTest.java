@@ -21,7 +21,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import org.codehaus.jettison.json.JSONObject;
-import org.hibernate.criterion.Criterion;
+import org.openbravo.dal.service.Restriction;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -123,8 +123,8 @@ public class AttachmentAHTest {
 
     Attachment mockAttachment = mock(Attachment.class);
     OBCriteria<Attachment> mockCriteria = mock(OBCriteria.class);
-    obDaoStatic.when(() -> OBDao.getFilteredCriteria(eq(Attachment.class), any(Criterion.class),
-        any(Criterion.class))).thenReturn(mockCriteria);
+    obDaoStatic.when(() -> OBDao.getFilteredCriteria(eq(Attachment.class), any(Restriction.class),
+        any(Restriction.class))).thenReturn(mockCriteria);
     when(mockCriteria.list()).thenReturn(Collections.singletonList(mockAttachment));
 
     // Act
@@ -155,8 +155,8 @@ public class AttachmentAHTest {
     Attachment mockAttachment1 = mock(Attachment.class);
     Attachment mockAttachment2 = mock(Attachment.class);
     OBCriteria<Attachment> mockCriteria = mock(OBCriteria.class);
-    obDaoStatic.when(() -> OBDao.getFilteredCriteria(eq(Attachment.class), any(Criterion.class),
-        any(Criterion.class))).thenReturn(mockCriteria);
+    obDaoStatic.when(() -> OBDao.getFilteredCriteria(eq(Attachment.class), any(Restriction.class),
+        any(Restriction.class))).thenReturn(mockCriteria);
     when(mockCriteria.list()).thenReturn(Arrays.asList(mockAttachment1, mockAttachment2));
 
     // Act
@@ -289,8 +289,8 @@ public class AttachmentAHTest {
     when(mockTable.getId()).thenReturn(TABLE_001);
 
     OBCriteria<Attachment> mockCriteria = mock(OBCriteria.class);
-    obDaoStatic.when(() -> OBDao.getFilteredCriteria(eq(Attachment.class), any(Criterion.class),
-        any(Criterion.class))).thenReturn(mockCriteria);
+    obDaoStatic.when(() -> OBDao.getFilteredCriteria(eq(Attachment.class), any(Restriction.class),
+        any(Restriction.class))).thenReturn(mockCriteria);
     when(mockCriteria.list()).thenReturn(Collections.emptyList());
 
     // Act

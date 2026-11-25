@@ -101,8 +101,8 @@ public class AutologonAuthenticationManagerTest {
   private Object invokeDoAuthenticate(AutologonAuthenticationManager manager) throws Exception {
     Method doAuthenticate = AutologonAuthenticationManager.class.getDeclaredMethod(
         DO_AUTHENTICATE,
-        javax.servlet.http.HttpServletRequest.class,
-        javax.servlet.http.HttpServletResponse.class);
+        jakarta.servlet.http.HttpServletRequest.class,
+        jakarta.servlet.http.HttpServletResponse.class);
     doAuthenticate.setAccessible(true);
     return doAuthenticate.invoke(manager, null, null);
   }

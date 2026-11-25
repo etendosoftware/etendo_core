@@ -10,7 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import org.hibernate.criterion.Criterion;
+import org.openbravo.dal.service.Restriction;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -129,7 +129,7 @@ public class ADTableEventHandlerTest {
         .thenReturn(ApplicationConstants.TABLEBASEDTABLE);
 
     when(mockOBDal.createCriteria(Table.class)).thenReturn(mockCriteria);
-    when(mockCriteria.add(any(Criterion.class))).thenReturn(mockCriteria);
+    when(mockCriteria.add(any(Restriction.class))).thenReturn(mockCriteria);
     when(mockCriteria.count()).thenReturn(0);
 
     Method method = ADTableEventHandler.class.getDeclaredMethod(CHECK_CLASS_NAME_FOR_DUPLICATES,
@@ -152,7 +152,7 @@ public class ADTableEventHandlerTest {
         .thenReturn(ApplicationConstants.TABLEBASEDTABLE);
 
     when(mockOBDal.createCriteria(Table.class)).thenReturn(mockCriteria);
-    when(mockCriteria.add(any(Criterion.class))).thenReturn(mockCriteria);
+    when(mockCriteria.add(any(Restriction.class))).thenReturn(mockCriteria);
     when(mockCriteria.count()).thenReturn(1);
 
     utilityStatic.when(() -> Utility.messageBD(any(), anyString(), anyString()))

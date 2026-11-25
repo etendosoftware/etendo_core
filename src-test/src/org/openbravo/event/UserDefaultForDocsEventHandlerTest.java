@@ -28,7 +28,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import org.hibernate.criterion.Criterion;
+import org.openbravo.dal.service.Restriction;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -230,7 +230,7 @@ public class UserDefaultForDocsEventHandlerTest {
    */
   private void stubCriteriaWithResult(User result) {
     when(obDal.createCriteria(User.class)).thenReturn(criteria);
-    lenient().when(criteria.add(any(Criterion.class))).thenReturn(criteria);
+    lenient().when(criteria.add(any(Restriction.class))).thenReturn(criteria);
     when(criteria.uniqueResult()).thenReturn(result);
   }
 

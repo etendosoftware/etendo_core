@@ -28,13 +28,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import javax.enterprise.inject.Instance;
-import javax.servlet.ServletException;
+import jakarta.enterprise.inject.Instance;
+import jakarta.servlet.ServletException;
 
 import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.codehaus.jettison.json.JSONArray;
 import org.codehaus.jettison.json.JSONObject;
-import org.hibernate.criterion.Criterion;
+import org.openbravo.dal.service.Restriction;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -1504,7 +1504,7 @@ public class AddPaymentActionHandlerTest {
   private FinAccPaymentMethod setupFinAccPaymentMethodCriteria() {
     OBCriteria<FinAccPaymentMethod> mockCriteria = mock(OBCriteria.class);
     lenient().when(mockOBDal.createCriteria(FinAccPaymentMethod.class)).thenReturn(mockCriteria);
-    lenient().when(mockCriteria.add(any(Criterion.class))).thenReturn(mockCriteria);
+    lenient().when(mockCriteria.add(any(Restriction.class))).thenReturn(mockCriteria);
 
     FinAccPaymentMethod mockFinAccPM = mock(FinAccPaymentMethod.class);
     lenient().when(mockCriteria.uniqueResult()).thenReturn(mockFinAccPM);

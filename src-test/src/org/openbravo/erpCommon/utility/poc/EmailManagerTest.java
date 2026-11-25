@@ -38,11 +38,11 @@ import java.util.Date;
 import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 
-import javax.mail.PasswordAuthentication;
-import javax.mail.Session;
-import javax.mail.Transport;
-import javax.mail.internet.InternetAddress;
-import javax.servlet.ServletException;
+import jakarta.mail.PasswordAuthentication;
+import jakarta.mail.Session;
+import jakarta.mail.Transport;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.servlet.ServletException;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -347,7 +347,7 @@ public class EmailManagerTest {
 
   /**
    * Verifies that an invalid sender address causes an
-   * {@link javax.mail.internet.AddressException} to be caught and rethrown
+   * {@link jakarta.mail.internet.AddressException} to be caught and rethrown
    * as {@link ServletException}.
    */
   @Test
@@ -363,7 +363,7 @@ public class EmailManagerTest {
   }
 
   /**
-   * Verifies that a {@link javax.mail.MessagingException} on connection failure
+   * Verifies that a {@link jakarta.mail.MessagingException} on connection failure
    * (with no security protocol) is caught and rethrown as {@link ServletException}.
    */
   @Test
@@ -580,7 +580,7 @@ public class EmailManagerTest {
   /**
    * Verifies that an invalid sender address in
    * {@link EmailManager#sendSimpleEmail(Session, String, String, String, String, String, String)}
-   * causes an {@link javax.mail.internet.AddressException} wrapped as {@link PocException}.
+   * causes an {@link jakarta.mail.internet.AddressException} wrapped as {@link PocException}.
    */
   @Test
   void testSendSimpleEmailThrowsPocExceptionOnInvalidFrom() {

@@ -33,9 +33,9 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.servlet.ServletException;
+import jakarta.servlet.ServletException;
 
-import org.hibernate.criterion.Criterion;
+import org.openbravo.dal.service.Restriction;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -193,7 +193,7 @@ public class AcctServerProcessTest {
     when(mockClient.getId()).thenReturn(NON_SYSTEM_CLIENT_ID);
 
     when(mockOBDal.createCriteria(Client.class)).thenReturn(mockClientCriteria);
-    when(mockClientCriteria.add(any(Criterion.class))).thenReturn(mockClientCriteria);
+    when(mockClientCriteria.add(any(Restriction.class))).thenReturn(mockClientCriteria);
     when(mockClientCriteria.list()).thenReturn(clientList);
 
     when(mockContext.getUser()).thenReturn(TEST_USER_ID);

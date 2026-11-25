@@ -29,8 +29,6 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 
-import org.hibernate.criterion.Criterion;
-import org.hibernate.criterion.SimpleExpression;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -45,6 +43,7 @@ import org.openbravo.client.kernel.event.EntityPersistenceEvent;
 import org.openbravo.client.kernel.event.EntityUpdateEvent;
 import org.openbravo.dal.service.OBCriteria;
 import org.openbravo.dal.service.OBDal;
+import org.openbravo.dal.service.Restriction;
 import org.openbravo.erpCommon.utility.OBMessageUtils;
 import org.openbravo.model.common.plm.Product;
 import org.openbravo.model.materialmgmt.transaction.ShipmentInOut;
@@ -230,22 +229,18 @@ public class MInOutLineEventHandlerTest {
   public void testOnDeleteClearsSalesOrderWhenLineIsLastInShipment() {
     OBDal obDal = mock(OBDal.class);
     OBCriteria<ShipmentInOutLine> criteria = mock(OBCriteria.class);
-    SimpleExpression criterion = mock(SimpleExpression.class);
 
     when(deleteEvent.getTargetInstance()).thenReturn(shipmentInOutLine);
     when(shipmentInOutLine.getShipmentReceipt()).thenReturn(shipmentInOut);
     when(shipmentInOut.getId()).thenReturn("shipment-id");
     when(obDal.createCriteria(ShipmentInOutLine.class)).thenReturn(criteria);
-    when(criteria.add(any(Criterion.class))).thenReturn(criteria);
+    when(criteria.add(any(Restriction.class))).thenReturn(criteria);
     when(criteria.count()).thenReturn(1);
     when(obDal.get(ShipmentInOut.class, "shipment-id")).thenReturn(shipmentInOut);
 
-    try (MockedStatic<OBDal> staticOBDal = mockStatic(OBDal.class);
-         MockedStatic<org.hibernate.criterion.Restrictions> staticRestrictions =
-             mockStatic(org.hibernate.criterion.Restrictions.class)) {
+    // The DAL Restrictions are plain factories (no Hibernate session needed), so they are not mocked
+    try (MockedStatic<OBDal> staticOBDal = mockStatic(OBDal.class)) {
       staticOBDal.when(OBDal::getInstance).thenReturn(obDal);
-      staticRestrictions.when(() -> org.hibernate.criterion.Restrictions.eq(
-          ShipmentInOutLine.PROPERTY_SHIPMENTRECEIPT, shipmentInOut)).thenReturn(criterion);
 
       assertDoesNotThrow(() -> createHandlerWithValidEvent().onDelete(deleteEvent));
     }
@@ -262,20 +257,16 @@ public class MInOutLineEventHandlerTest {
   public void testOnDeleteKeepsSalesOrderWhenShipmentHasMoreLines() {
     OBDal obDal = mock(OBDal.class);
     OBCriteria<ShipmentInOutLine> criteria = mock(OBCriteria.class);
-    SimpleExpression criterion = mock(SimpleExpression.class);
 
     when(deleteEvent.getTargetInstance()).thenReturn(shipmentInOutLine);
     when(shipmentInOutLine.getShipmentReceipt()).thenReturn(shipmentInOut);
     when(obDal.createCriteria(ShipmentInOutLine.class)).thenReturn(criteria);
-    when(criteria.add(any(Criterion.class))).thenReturn(criteria);
+    when(criteria.add(any(Restriction.class))).thenReturn(criteria);
     when(criteria.count()).thenReturn(2);
 
-    try (MockedStatic<OBDal> staticOBDal = mockStatic(OBDal.class);
-         MockedStatic<org.hibernate.criterion.Restrictions> staticRestrictions =
-             mockStatic(org.hibernate.criterion.Restrictions.class)) {
+    // The DAL Restrictions are plain factories (no Hibernate session needed), so they are not mocked
+    try (MockedStatic<OBDal> staticOBDal = mockStatic(OBDal.class)) {
       staticOBDal.when(OBDal::getInstance).thenReturn(obDal);
-      staticRestrictions.when(() -> org.hibernate.criterion.Restrictions.eq(
-          ShipmentInOutLine.PROPERTY_SHIPMENTRECEIPT, shipmentInOut)).thenReturn(criterion);
 
       assertDoesNotThrow(() -> createHandlerWithValidEvent().onDelete(deleteEvent));
     }

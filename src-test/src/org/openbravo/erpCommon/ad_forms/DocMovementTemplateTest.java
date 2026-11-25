@@ -4,7 +4,7 @@ import static org.junit.Assert.assertEquals;
 
 import java.sql.Connection;
 
-import javax.servlet.ServletException;
+import jakarta.servlet.ServletException;
 
 import org.junit.Before;
 import org.junit.Test;

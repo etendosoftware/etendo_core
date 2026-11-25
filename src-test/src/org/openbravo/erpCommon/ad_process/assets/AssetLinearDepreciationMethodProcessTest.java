@@ -326,7 +326,7 @@ public class AssetLinearDepreciationMethodProcessTest {
     when(mockAsset.getId()).thenReturn("ASSET_001");
     when(mockOBDal.createCriteria(AmortizationLine.class)).thenReturn(mockAmortizationLineCriteria);
     when(mockAmortizationLineCriteria.add(any())).thenReturn(mockAmortizationLineCriteria);
-    when(mockAmortizationLineCriteria.uniqueResult()).thenReturn(expectedTotal);
+    when(mockAmortizationLineCriteria.uniqueResult(BigDecimal.class)).thenReturn(expectedTotal);
     when(mockOBDal.getSession()).thenReturn(mockSession);
     when(mockSession.createQuery(anyString())).thenReturn(mockQuery);
     when(mockQuery.setParameter(anyString(), any())).thenReturn(mockQuery);
@@ -353,7 +353,7 @@ public class AssetLinearDepreciationMethodProcessTest {
   public void testGetActiveAmortizationLinesTotalReturnsZeroWhenNoLines() throws Exception {
     when(mockOBDal.createCriteria(AmortizationLine.class)).thenReturn(mockAmortizationLineCriteria);
     when(mockAmortizationLineCriteria.add(any())).thenReturn(mockAmortizationLineCriteria);
-    when(mockAmortizationLineCriteria.uniqueResult()).thenReturn(null);
+    when(mockAmortizationLineCriteria.uniqueResult(BigDecimal.class)).thenReturn(null);
 
     final Method method = AssetLinearDepreciationMethodProcess.class
         .getDeclaredMethod("getActiveAmortizationLinesTotal", Asset.class);

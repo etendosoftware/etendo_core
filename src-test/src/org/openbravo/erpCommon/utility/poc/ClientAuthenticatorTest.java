@@ -7,7 +7,7 @@ package org.openbravo.erpCommon.utility.poc;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 
-import javax.mail.PasswordAuthentication;
+import jakarta.mail.PasswordAuthentication;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;

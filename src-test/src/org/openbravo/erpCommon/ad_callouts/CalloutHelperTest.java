@@ -167,7 +167,7 @@ public class CalloutHelperTest {
    */
   private static class TestableCalloutHelper extends CalloutHelper {
     @Override
-    void printPage(javax.servlet.http.HttpServletResponse response,
+    void printPage(jakarta.servlet.http.HttpServletResponse response,
         org.openbravo.base.secureApp.VariablesSecureApp vars,
         String strTabId, String windowId) {
       // no-op for testing

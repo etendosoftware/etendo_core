@@ -100,8 +100,7 @@ public class ResetValuedStockAggregatedPeriodScopeTest {
     final OBCriteria<ValuedStockAggregated> criteria = mock(OBCriteria.class);
     when(dal.createCriteria(ValuedStockAggregated.class)).thenReturn(criteria);
     when(criteria.add(any())).thenReturn(criteria);
-    when(criteria.setProjection(any())).thenReturn(criteria);
-    when(criteria.uniqueResult()).thenReturn(null);
+    when(criteria.uniqueResult(Date.class)).thenReturn(null);
 
     // Starting date of the first not closed Period
     final Session session = mock(Session.class);

@@ -23,7 +23,7 @@ import java.util.Map;
 
 import org.codehaus.jettison.json.JSONArray;
 import org.codehaus.jettison.json.JSONObject;
-import org.hibernate.criterion.Criterion;
+import org.openbravo.dal.service.Restriction;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -128,7 +128,7 @@ public class ADTreeDatasourceServiceTest {
   private void setupTableTreeCriteria(TableTree returnValue) {
     OBCriteria<TableTree> mockCriteria = mock(OBCriteria.class);
     when(mockOBDal.createCriteria(TableTree.class)).thenReturn(mockCriteria);
-    when(mockCriteria.add(any(Criterion.class))).thenReturn(mockCriteria);
+    when(mockCriteria.add(any(Restriction.class))).thenReturn(mockCriteria);
     when(mockCriteria.uniqueResult()).thenReturn(returnValue);
   }
 
@@ -197,7 +197,7 @@ public class ADTreeDatasourceServiceTest {
 
     OBCriteria<Tree> mockCriteria = mock(OBCriteria.class);
     when(mockOBDal.createCriteria(Tree.class)).thenReturn(mockCriteria);
-    when(mockCriteria.add(any(Criterion.class))).thenReturn(mockCriteria);
+    when(mockCriteria.add(any(Restriction.class))).thenReturn(mockCriteria);
     lenient().when(mockCriteria.setFilterOnActive(anyBoolean())).thenReturn(mockCriteria);
     when(mockCriteria.uniqueResult()).thenReturn(mockTree);
 
@@ -260,7 +260,7 @@ public class ADTreeDatasourceServiceTest {
 
     OBCriteria mockCriteria = mock(OBCriteria.class);
     when(mockOBDal.createCriteria(any(Class.class))).thenReturn(mockCriteria);
-    lenient().when(mockCriteria.add(any(Criterion.class))).thenReturn(mockCriteria);
+    lenient().when(mockCriteria.add(any(Restriction.class))).thenReturn(mockCriteria);
     lenient().when(mockCriteria.setFilterOnActive(anyBoolean())).thenReturn(mockCriteria);
     when(mockCriteria.uniqueResult()).thenReturn(null);
 

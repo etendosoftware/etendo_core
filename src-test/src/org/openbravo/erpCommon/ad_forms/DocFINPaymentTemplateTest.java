@@ -5,7 +5,7 @@ import static org.junit.Assert.assertNotNull;
 
 import java.sql.Connection;
 
-import javax.servlet.ServletException;
+import jakarta.servlet.ServletException;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;

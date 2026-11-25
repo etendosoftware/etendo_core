@@ -12,7 +12,7 @@ import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Collections;
 
-import javax.enterprise.inject.Instance;
+import jakarta.enterprise.inject.Instance;
 
 import org.junit.Before;
 import org.junit.Test;

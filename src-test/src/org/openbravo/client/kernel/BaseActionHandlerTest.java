@@ -15,9 +15,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
-import javax.servlet.ReadListener;
-import javax.servlet.ServletInputStream;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.ReadListener;
+import jakarta.servlet.ServletInputStream;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.codehaus.jettison.json.JSONObject;
 import org.junit.Before;
@@ -153,7 +153,7 @@ public class BaseActionHandlerTest {
     Map<String, Object> parameters = new HashMap<>();
     parameters.put("normalKey", "normalValue");
     parameters.put(KernelConstants.HTTP_REQUEST, mockRequest);
-    parameters.put(KernelConstants.HTTP_SESSION, mock(javax.servlet.http.HttpSession.class));
+    parameters.put(KernelConstants.HTTP_SESSION, mock(jakarta.servlet.http.HttpSession.class));
 
     // Act
     Map<String, String> result = instance.fixRequestMap(parameters, null);
