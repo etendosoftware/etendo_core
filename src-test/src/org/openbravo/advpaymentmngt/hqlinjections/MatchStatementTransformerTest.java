@@ -32,7 +32,7 @@ import org.openbravo.test.base.OBBaseTest;
 /**
  * Test class for MatchStatementTransformer.
  */
-public class MatchStatementTransformerTest extends OBBaseTest {
+public class MatchStatementTransformerTest {
 
   private static final String FIN_ACCOUNT_ID = "TEST_FIN_ACCOUNT_ID";
   private static final String FIN_ACCOUNT_REQUEST_PARAMETER = "@FIN_Financial_Account.id@";
