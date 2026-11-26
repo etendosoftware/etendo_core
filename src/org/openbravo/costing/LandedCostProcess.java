@@ -186,8 +186,10 @@ public class LandedCostProcess {
     }
 
     // Execute checks added implementing LandedCostProcessCheck interface.
-    for (LandedCostProcessCheck checksInstance : landedCostProcessChecks) {
-      checksInstance.doCheck(landedCost, message);
+    if (landedCostProcessChecks != null) {
+      for (LandedCostProcessCheck checksInstance : landedCostProcessChecks) {
+        checksInstance.doCheck(landedCost, message);
+      }
     }
   }
 
@@ -247,8 +249,7 @@ public class LandedCostProcess {
                   "   , gsl.id" +
                   "   , gs.documentNo" +
                   "   , gsl.lineNo" +
-                  " order by trxprocessdate" +
-                  "   , gs.documentNo" +
+                  " order by gs.documentNo" +
                   "   , gsl.lineNo" +
                   "   , amt";
     //@formatter:on
