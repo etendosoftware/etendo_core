@@ -1,12 +1,12 @@
 ---
 title: Hibernate 6 & Jakarta Migration Guide for Modules
 tags:
-    - Hibernate 6
-    - Jakarta EE
-    - Module Migration
-    - DAL
-    - Restrictions
-    - API Changes
+  - Hibernate 6
+  - Jakarta EE
+  - Module Migration
+  - DAL
+  - Restrictions
+  - API Changes
 ---
 
 # Hibernate 6 & Jakarta Migration Guide for Modules
@@ -42,29 +42,29 @@ import org.openbravo.dal.service.Restrictions;
 
 No changes to call sites are required. All methods retain the same signatures:
 
-| Method | Description |
-|---|---|
-| `Restrictions.eq(property, value)` | Equal |
-| `Restrictions.ne(property, value)` | Not equal |
-| `Restrictions.gt(property, value)` | Greater than |
-| `Restrictions.ge(property, value)` | Greater than or equal |
-| `Restrictions.lt(property, value)` | Less than |
-| `Restrictions.le(property, value)` | Less than or equal |
-| `Restrictions.like(property, value)` | LIKE |
-| `Restrictions.ilike(property, value)` | Case-insensitive LIKE |
-| `Restrictions.in(property, values...)` | IN (varargs or Collection) |
-| `Restrictions.isNull(property)` | IS NULL |
-| `Restrictions.isNotNull(property)` | IS NOT NULL |
-| `Restrictions.between(property, low, high)` | BETWEEN |
-| `Restrictions.eqProperty(prop1, prop2)` | Equal (two properties) |
-| `Restrictions.idEq(value)` | Equal on identifier |
-| `Restrictions.allEq(Map)` | Equal on all map entries |
-| `Restrictions.and(lhs, rhs)` | Logical AND |
-| `Restrictions.or(lhs, rhs)` | Logical OR |
-| `Restrictions.not(restriction)` | Logical NOT |
-| `Restrictions.conjunction()` | Empty AND group (buildable) |
-| `Restrictions.disjunction()` | Empty OR group (buildable) |
-| `Restrictions.eqOrIsNull(property, value)` | Equal or IS NULL if value is null |
+| Method                                        | Description                               |
+| --------------------------------------------- | ----------------------------------------- |
+| `Restrictions.eq(property, value)`            | Equal                                     |
+| `Restrictions.ne(property, value)`            | Not equal                                 |
+| `Restrictions.gt(property, value)`            | Greater than                              |
+| `Restrictions.ge(property, value)`            | Greater than or equal                     |
+| `Restrictions.lt(property, value)`            | Less than                                 |
+| `Restrictions.le(property, value)`            | Less than or equal                        |
+| `Restrictions.like(property, value)`          | LIKE                                      |
+| `Restrictions.ilike(property, value)`         | Case-insensitive LIKE                     |
+| `Restrictions.in(property, values...)`        | IN (varargs or Collection)                |
+| `Restrictions.isNull(property)`               | IS NULL                                   |
+| `Restrictions.isNotNull(property)`            | IS NOT NULL                               |
+| `Restrictions.between(property, low, high)`   | BETWEEN                                   |
+| `Restrictions.eqProperty(prop1, prop2)`       | Equal (two properties)                    |
+| `Restrictions.idEq(value)`                    | Equal on identifier                       |
+| `Restrictions.allEq(Map)`                     | Equal on all map entries                  |
+| `Restrictions.and(lhs, rhs)`                  | Logical AND                               |
+| `Restrictions.or(lhs, rhs)`                   | Logical OR                                |
+| `Restrictions.not(restriction)`               | Logical NOT                               |
+| `Restrictions.conjunction()`                  | Empty AND group (buildable)               |
+| `Restrictions.disjunction()`                  | Empty OR group (buildable)                |
+| `Restrictions.eqOrIsNull(property, value)`    | Equal or IS NULL if value is null         |
 | `Restrictions.neOrIsNotNull(property, value)` | Not equal or IS NOT NULL if value is null |
 
 !!! warning "Return type is `Restriction`, not `Criterion`"
@@ -79,6 +79,29 @@ No changes to call sites are required. All methods retain the same signatures:
     ```
 
     If you pass the result directly to an `OBCriteria` method without storing it, no change is needed at the call site.
+
+!!! danger "`NoClassDefFoundError: org/hibernate/criterion/Criterion` can also come from helper modules"
+    After migrating your own imports, the same runtime error can still appear if a **shared helper class or dependency jar** was compiled against Hibernate 5 and still exposes or loads `Criterion` internally.
+
+    Typical symptom:
+
+    ```text
+    java.lang.NoClassDefFoundError: org/hibernate/criterion/Criterion
+    ```
+
+    This usually means one of these is still true:
+
+    - a utility class still imports `org.hibernate.criterion.*`
+    - a method signature, field type, or local variable still uses `Criterion`
+    - your module calls a helper from another module/jar that was not rebuilt for Hibernate 6/7
+
+    Recommended fix:
+
+    - search the whole codebase and all maintained modules for `org.hibernate.criterion`
+    - replace `Criterion` with `org.openbravo.dal.service.Restriction`
+    - replace `org.hibernate.criterion.Restrictions` with `org.openbravo.dal.service.Restrictions`
+    - if a helper only needs simple metadata resolution, prefer moving that logic into the migrated module instead of depending on an old helper jar
+    - rebuild/publish the dependent module so runtime classpaths no longer contain code compiled against the removed API
 
 !!! warning "Inline fully-qualified calls"
     If your code uses the fully-qualified form `org.hibernate.criterion.Restrictions.eq(...)` inline (without an import), replace the qualifier too:
@@ -101,23 +124,38 @@ Jakarta EE 9 renamed the base package from `javax` to `jakarta`. The CDI and inj
 
 Replace the following imports wherever they appear:
 
-| Before (Java EE / javax) | After (Jakarta EE) |
-|---|---|
+| Before (Java EE / javax)                             | After (Jakarta EE)                                     |
+| ---------------------------------------------------- | ------------------------------------------------------ |
 | `import javax.enterprise.context.ApplicationScoped;` | `import jakarta.enterprise.context.ApplicationScoped;` |
-| `import javax.enterprise.context.Dependent;` | `import jakarta.enterprise.context.Dependent;` |
-| `import javax.enterprise.event.Observes;` | `import jakarta.enterprise.event.Observes;` |
-| `import javax.enterprise.inject.Any;` | `import jakarta.enterprise.inject.Any;` |
-| `import javax.enterprise.inject.Instance;` | `import jakarta.enterprise.inject.Instance;` |
-| `import javax.enterprise.inject.Vetoed;` | `import jakarta.enterprise.inject.Vetoed;` |
-| `import javax.enterprise.inject.spi.Bean;` | `import jakarta.enterprise.inject.spi.Bean;` |
-| `import javax.enterprise.inject.spi.BeanManager;` | `import jakarta.enterprise.inject.spi.BeanManager;` |
-| `import javax.enterprise.util.AnnotationLiteral;` | `import jakarta.enterprise.util.AnnotationLiteral;` |
-| `import javax.inject.Inject;` | `import jakarta.inject.Inject;` |
+| `import javax.enterprise.context.Dependent;`         | `import jakarta.enterprise.context.Dependent;`         |
+| `import javax.enterprise.event.Observes;`            | `import jakarta.enterprise.event.Observes;`            |
+| `import javax.enterprise.inject.Any;`                | `import jakarta.enterprise.inject.Any;`                |
+| `import javax.enterprise.inject.Instance;`           | `import jakarta.enterprise.inject.Instance;`           |
+| `import javax.enterprise.inject.Vetoed;`             | `import jakarta.enterprise.inject.Vetoed;`             |
+| `import javax.enterprise.inject.spi.Bean;`           | `import jakarta.enterprise.inject.spi.Bean;`           |
+| `import javax.enterprise.inject.spi.BeanManager;`    | `import jakarta.enterprise.inject.spi.BeanManager;`    |
+| `import javax.enterprise.util.AnnotationLiteral;`    | `import jakarta.enterprise.util.AnnotationLiteral;`    |
+| `import javax.inject.Inject;`                        | `import jakarta.inject.Inject;`                        |
 
 The annotation names and semantics are identical — only the package prefix changes.
 
-!!! info "`javax.servlet.*` and JDK javax packages"
-    `javax.servlet.*` also moves to `jakarta.servlet.*` in Jakarta EE 9. This applies to both import statements **and** inline fully-qualified names in method signatures and code bodies (e.g., `extends javax.servlet.http.HttpServletResponseWrapper`). However, `javax.net.ssl.*`, `javax.script.*`, and `javax.mail.*` are JDK or JavaMail packages that remain under `javax` and should **not** be changed.
+!!! info "`javax.servlet.*`, `javax.persistence.*`, and mail imports"
+    `javax.servlet.*` moves to `jakarta.servlet.*` in Jakarta EE 9. This applies to both import statements **and** inline fully-qualified names in method signatures and code bodies (e.g., `extends javax.servlet.http.HttpServletResponseWrapper`).
+
+`javax.persistence.*` also moves to `jakarta.persistence.*`:
+
+| Before | After |
+| --- | --- |
+| `import javax.persistence.PersistenceException;` | `import jakarta.persistence.PersistenceException;` |
+| `import javax.persistence.criteria.CriteriaBuilder;` | `import jakarta.persistence.criteria.CriteriaBuilder;` |
+
+For Etendo 27 module builds, mail imports used by application code/tests must also be updated to Jakarta Mail when the classpath provides the Jakarta API:
+
+| Before | After |
+| --- | --- |
+| `import javax.mail.internet.MimeUtility;` | `import jakarta.mail.internet.MimeUtility;` |
+
+Packages such as `javax.net.ssl.*` and `javax.script.*` are still JDK packages and should **not** be changed.
 
 ---
 
@@ -162,12 +200,12 @@ criteria.addOrderBy(MyEntity.PROPERTY_DATE, false);  // false = descending
 
 #### How to migrate
 
-| Old usage | Equivalent new usage |
-|---|---|
+| Old usage                                             | Equivalent new usage                          |
+| ----------------------------------------------------- | --------------------------------------------- |
 | `Restrictions.ilike(prop, value, MatchMode.ANYWHERE)` | `Restrictions.ilike(prop, "%" + value + "%")` |
-| `Restrictions.ilike(prop, value, MatchMode.START)` | `Restrictions.ilike(prop, value + "%")` |
-| `Restrictions.ilike(prop, value, MatchMode.END)` | `Restrictions.ilike(prop, "%" + value)` |
-| `Restrictions.ilike(prop, value, MatchMode.EXACT)` | `Restrictions.ilike(prop, value)` |
+| `Restrictions.ilike(prop, value, MatchMode.START)`    | `Restrictions.ilike(prop, value + "%")`       |
+| `Restrictions.ilike(prop, value, MatchMode.END)`      | `Restrictions.ilike(prop, "%" + value)`       |
+| `Restrictions.ilike(prop, value, MatchMode.EXACT)`    | `Restrictions.ilike(prop, value)`             |
 
 Remove the `import org.hibernate.criterion.MatchMode;` line.
 
@@ -201,6 +239,30 @@ String result = session.createNativeQuery("select get_uuid()", String.class)
     ```java title="After"
     OBDal.getInstance().getSession().createNativeQuery(sql, MyResultType.class).setMaxResults(1).uniqueResult();
     ```
+
+!!! info "DML native queries"
+    For `UPDATE`, `DELETE`, or other native statements executed only with `executeUpdate()`, use the overload without a result class:
+
+    ```java title="Before"
+    Query update = OBDal.getInstance().getSession().createSQLQuery(sql);
+    ```
+
+    ```java title="After"
+    Query update = OBDal.getInstance().getSession().createNativeQuery(sql);
+    ```
+
+!!! info "Mockito tests"
+    Tests must stub the same overload used by production code. For scalar selects, include the result type matcher:
+
+    ```java title="Before"
+    when(session.createSQLQuery(anyString())).thenReturn(mockQuery);
+    ```
+
+    ```java title="After"
+    when(session.createNativeQuery(anyString(), eq(String.class))).thenReturn(mockQuery);
+    ```
+
+For DML statements, stub/verify `createNativeQuery(anyString())` instead.
 
 ---
 
@@ -303,10 +365,10 @@ Jakarta Servlet 6.0 removed two long-deprecated methods from the servlet interfa
 
 #### Removed methods
 
-| Interface | Method removed |
-|---|---|
+| Interface            | Method removed                  |
+| -------------------- | ------------------------------- |
 | `HttpServletRequest` | `isRequestedSessionIdFromUrl()` |
-| `ServletRequest` | `getRealPath(String)` |
+| `ServletRequest`     | `getRealPath(String)`           |
 
 Remove the `@Override` annotation from these methods (or delete them). Keeping the implementations without `@Override` is safe and preserves backwards compatibility for any callers.
 
@@ -498,6 +560,33 @@ public void getSessionContextAfterInvalidateShouldThrowException() {
 
 ---
 
+### 14b. `FIN_Utility.isPeriodOpen(...)` now expects `Date`
+
+Some module tests still mock the old signature of `FIN_Utility.isPeriodOpen(client, documentType, org, dateAsString)`. In Etendo 27 the method expects a `java.util.Date` as the fourth argument.
+
+#### How to migrate
+
+Update Mockito stubs/verifications to use `Date` matchers:
+
+```java title="Before"
+mockedFinUtility.when(() -> FIN_Utility.isPeriodOpen(
+    anyString(), anyString(), anyString(), anyString())).thenReturn(true);
+```
+
+```java title="After"
+mockedFinUtility.when(() -> FIN_Utility.isPeriodOpen(
+    anyString(), anyString(), anyString(), any(java.util.Date.class))).thenReturn(true);
+```
+
+This applies equally to exact matchers on the document type, for example:
+
+```java title="After"
+mockedFinUtility.when(() -> FIN_Utility.isPeriodOpen(
+    anyString(), eq("SOO"), anyString(), any(java.util.Date.class))).thenReturn(true);
+```
+
+---
+
 ### 15. Kafka `Admin.describeTopics()` ambiguous overload in Mockito
 
 Kafka 3.x added a second overload `describeTopics(TopicCollection)` alongside the existing `describeTopics(Collection<String>)`. Mockito's untyped `any()` matcher becomes ambiguous when both overloads are present, causing a compilation error.
@@ -566,7 +655,8 @@ if (errorStream == null) {
 
 ---
 
-*More migration changes will be added to this guide as the migration progresses.*
+_More migration changes will be added to this guide as the migration progresses._
 
 ---
+
 This work is licensed under :material-creative-commons: :fontawesome-brands-creative-commons-by: :fontawesome-brands-creative-commons-sa: [ CC BY-SA 2.5 ES](https://creativecommons.org/licenses/by-sa/2.5/es/){target="_blank"} by [Futit Services S.L](https://etendo.software){target="_blank"}.
