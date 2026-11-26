@@ -16,7 +16,7 @@ repositories {
   gradlePluginPortal()
   mavenCentral()
   maven {
-    url "https://repository.jboss.org/nexus/content/repositories/public/"
+    url = "https://repository.jboss.org/nexus/content/repositories/public/"
   }
   maven {
     url "https://repo.futit.cloud/repository/maven-snapshots/"
@@ -405,7 +405,7 @@ test {
   useJUnitPlatform()
   testLogging {
     events "passed", "skipped", "failed"
-    exceptionFormat "full"
+    exceptionFormat = "full"
   }
 }
 
