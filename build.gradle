@@ -23,9 +23,9 @@ repositories {
   }
 }
 
-final String CURRENT_VERSION = "26.3.2"
-final String NEXT_RELEASE = "26.4.0"
-final String NEXT_HOTFIX = "26.3.3"
+final String CURRENT_VERSION = "27.1.0"
+final String NEXT_RELEASE = "27.2.0"
+final String NEXT_HOTFIX = "27.1.1"
 final String PUBLICATION_TYPE = "-rc"
 
 final String DEV_URL = "https://repo.futit.cloud/repository/maven-snapshots/"
