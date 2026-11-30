@@ -204,8 +204,8 @@ public class TestCostingUtils {
 
   public static void assertOriginalTotalAndUnitCostOfProductTransaction(Product costingProduct,
       int originalTransactionCost, int totalTransactionCost, int unitTransactionCost) {
-    assertEquals("Unexpected number of transactions for product " + costingProduct.getSearchKey(), 1,
-        costingProduct.getMaterialMgmtMaterialTransactionList().size());
+    assertEquals(1, costingProduct.getMaterialMgmtMaterialTransactionList().size(),
+        "Unexpected number of transactions for product " + costingProduct.getSearchKey());
     final MaterialTransaction trx = costingProduct.getMaterialMgmtMaterialTransactionList().get(0);
     int matchCount = trx.getGoodsShipmentLine() == null ? 0
         : trx.getGoodsShipmentLine().getProcurementReceiptInvoiceMatchList().size();
@@ -215,15 +215,16 @@ public class TestCostingUtils {
         .count();
     String debugInfo = " [trxId=" + trx.getId() + ", checkPriceDiff=" + trx.isCheckpricedifference()
         + ", matches=" + matchCount + ", costAdjLines=" + adjustmentLineCount + "]";
-    assertEquals("Unexpected transaction cost for trx " + trx.getId() + " product "
-        + costingProduct.getSearchKey() + debugInfo, originalTransactionCost,
-        trx.getTransactionCost().intValue());
-    assertEquals("Unexpected total cost (trxCost=" + trx.getTransactionCost() + ", totalCost="
-        + trx.getTotalCost() + ", unitCost=" + trx.getUnitCost() + ") for trx " + trx.getId()
-        + " product " + costingProduct.getSearchKey() + debugInfo,
-        totalTransactionCost, trx.getTotalCost().intValue());
-    assertEquals("Unexpected unit cost for trx " + trx.getId() + " product "
-        + costingProduct.getSearchKey() + debugInfo, unitTransactionCost, trx.getUnitCost().intValue());
+    assertEquals(originalTransactionCost, trx.getTransactionCost().intValue(),
+        "Unexpected transaction cost for trx " + trx.getId() + " product "
+            + costingProduct.getSearchKey() + debugInfo);
+    assertEquals(totalTransactionCost, trx.getTotalCost().intValue(),
+        "Unexpected total cost (trxCost=" + trx.getTransactionCost() + ", totalCost="
+            + trx.getTotalCost() + ", unitCost=" + trx.getUnitCost() + ") for trx " + trx.getId()
+            + " product " + costingProduct.getSearchKey() + debugInfo);
+    assertEquals(unitTransactionCost, trx.getUnitCost().intValue(),
+        "Unexpected unit cost for trx " + trx.getId() + " product "
+            + costingProduct.getSearchKey() + debugInfo);
   }
 
   // Create a Product cloning a created one
