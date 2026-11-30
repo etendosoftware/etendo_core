@@ -2,12 +2,13 @@ package com.etendoerp.sequences;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.mockito.Mockito.when;
 
 import org.hibernate.Session;
-import org.hibernate.tuple.GenerationTiming;
+import org.hibernate.engine.spi.SessionImplementor;
+import org.hibernate.generator.EventType;
+import org.hibernate.generator.EventTypeSets;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -27,6 +28,9 @@ public class DefaultSequenceGeneratorTest {
 
   @Mock
   private Sequence mockSequence;
+
+  @Mock
+  private SessionImplementor mockSession;
   /** Sets up test fixtures. */
 
   @Before
@@ -47,40 +51,43 @@ public class DefaultSequenceGeneratorTest {
     when(mockSequence.propertyName()).thenReturn("annotatedProperty");
 
     // Act
-    instance.initialize(mockSequence, Object.class);
+    instance.initialize(mockSequence, null, null);
 
     // Assert
     assertEquals("annotatedProperty", instance.getPropertyValue());
   }
-  /** Get generation timing returns insert. */
+  /** Get event types returns insert only. */
 
   @Test
-  public void testGetGenerationTimingReturnsInsert() {
-    assertEquals(GenerationTiming.INSERT, instance.getGenerationTiming());
+  public void testGetEventTypesReturnsInsertOnly() {
+    assertEquals(EventTypeSets.INSERT_ONLY, instance.getEventTypes());
   }
-  /** Reference column in sql returns false. */
+  /** Value is generated in memory, not by the database. */
 
   @Test
-  public void testReferenceColumnInSqlReturnsFalse() {
-    assertFalse(instance.referenceColumnInSql());
+  public void testGeneratedOnExecutionReturnsFalse() {
+    assertFalse(instance.generatedOnExecution());
   }
-  /** Get database generated referenced column value returns null. */
+  /** Generate delegates to generateValue with the same session and owner. */
 
   @Test
-  public void testGetDatabaseGeneratedReferencedColumnValueReturnsNull() {
-    assertNull(instance.getDatabaseGeneratedReferencedColumnValue());
-  }
-  /** Get value generator returns non null. */
+  public void testGenerateDelegatesToGenerateValue() {
+    Object owner = new Object();
 
-  @Test
-  public void testGetValueGeneratorReturnsNonNull() {
-    assertNotNull(instance.getValueGenerator());
+    Object result = instance.generate(mockSession, owner, null, EventType.INSERT);
+
+    assertEquals("generated-testProperty", result);
+    assertSame(mockSession, instance.lastSession);
+    assertSame(owner, instance.lastOwner);
   }
 
   /**
    * Concrete test implementation of the abstract DefaultSequenceGenerator.
    */
   private static class TestSequenceGenerator extends DefaultSequenceGenerator {
+    private Session lastSession;
+    private Object lastOwner;
+
     TestSequenceGenerator(String propertyValue) {
       super(propertyValue);
     }
@@ -88,6 +95,8 @@ public class DefaultSequenceGeneratorTest {
 
     @Override
     public String generateValue(Session session, Object owner) {
+      lastSession = session;
+      lastOwner = owner;
       return "generated-" + propertyValue;
     }
   }
