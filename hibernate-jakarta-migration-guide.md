@@ -20,6 +20,140 @@ This guide documents each breaking change and provides the exact replacement to 
 !!! info "Apply changes incrementally"
     Each section below is independent. Work through them one by one and recompile after each change to catch errors early.
 
+Every entry is classified on three axes:
+
+- **When it breaks:** *Compile* (build time) or *Runtime* (including `update.database`).
+- **When to apply it:** *Pre* (can be done before the upgrade, on the current stack) or *Post* (only after the upgrade).
+- **How:** *Automatic* (upgrade task or recipe) or *Assisted* (a tool or agent plus developer review).
+
+---
+
+## Environment and module upgrade
+
+### E1. Etendo Gradle plugins 3.x
+
+**When it breaks:** Compile · **When:** Pre · **How:** Automatic
+
+Etendo 27 needs the 3.x Gradle plugins. The environment's own `build.gradle` must declare the same plugin versions as the core:
+
+```groovy title="Before (Etendo 26)"
+id 'com.etendoerp.gradleplugin' version '2.3.2'
+id 'com.etendoerp.testing.gradleplugin' version '2.1.0'
+```
+
+```groovy title="After (Etendo 27)"
+id 'com.etendoerp.gradleplugin' version '3.0.1-SNAPSHOT'
+id 'com.etendoerp.testing.gradleplugin' version '3.0.0-SNAPSHOT'
+```
+
+The main plugin is published in `repo.futit.cloud/repository/maven-public-snapshots`; the testing plugin is in GitHub Packages, so it needs `githubUser`/`githubToken`. The standard `settings.gradle` already declares both repositories.
+
+!!! note
+    Final plugin versions will be fixed at release.
+
+---
+
+### E2. New `Openbravo.properties` keys; `provider-config.xml` removed
+
+**When it breaks:** Runtime (`generate.entities` during `update.database` / `compile.complete`) · **When:** Pre · **How:** Automatic
+
+Etendo 27 adds two keys to `config/Openbravo.properties.template`. Existing installations do not get them, because `Openbravo.properties` is never regenerated. Add them by hand:
+
+```properties
+hibernate.type_contributors=org.openbravo.base.session.OBYesNoTypeContributor
+hibernate.type.preferred_boolean_jdbc_type=CHAR
+```
+
+Etendo stores booleans as `Y`/`N` (`CHAR(1)`). Without these keys, Hibernate 6 sends HQL boolean literals as SQL booleans and entity generation fails with:
+
+```text
+operator does not exist: character = boolean
+```
+
+!!! warning "Misleading error"
+    The build then stops with `srcdir src-gen does not exist`, because the original failure is hidden. If you see that message, check these two keys first.
+
+Also delete `config/provider-config.xml` from existing installations; Etendo 27 no longer uses it.
+
+---
+
+### E3. Removed core modules (Google, OpenID) and their translations
+
+**When it breaks:** Runtime (`update.database`) · **When:** Pre · **How:** Assisted
+
+Etendo 27 removes two core modules that were already empty in Etendo 26 (Application Dictionary metadata and one table each, no Java code):
+
+| Module | ID | Table |
+| --- | --- | --- |
+| `org.openbravo.service.integration.google` | `FF8080813129ADA401312CA1222A0005` | `OBSEIG_DEFAULTS` |
+| `org.openbravo.service.integration.openid` | `FF8080813141B198013141B86DD70003` | `OBSOID_USER_IDENTIFIER` |
+
+Their translation modules (`org.openbravo.service.integration.google.es_es`, `org.openbravo.service.integration.openid.es_es`) are removed too. If any module that depends on them is still installed, `update.database` fails:
+
+```text
+violates foreign key constraint "ad_module_dependency_ad_depend"
+Key (ad_dependent_module_id)=(FF8080813129ADA401312CA1222A0005) is not present in table "ad_module"
+```
+
+Before upgrading:
+
+1. Find the modules that depend on the removed ones:
+    ```sql
+    select m.javapackage
+      from ad_module_dependency d
+      join ad_module m on m.ad_module_id = d.ad_module_id
+     where d.ad_dependent_module_id in ('FF8080813129ADA401312CA1222A0005',
+                                        'FF8080813141B198013141B86DD70003');
+    ```
+2. Uninstall them (the two `.es_es` modules and any custom module in the list) and remove them from `modules/` and `build.gradle`.
+3. Back up `OBSEIG_DEFAULTS` / `OBSOID_USER_IDENTIFIER` if they contain data (normally they are empty).
+4. Run `update.database`.
+
+---
+
+### E4. Version bump to Etendo 27 for every module
+
+**When it breaks:** Compile (dependency resolution) · **When:** Pre · **How:** Assisted
+
+Every module released for Etendo 27 needs a new version that only accepts core 27.1.x, including modules without code changes (translations, reference data); otherwise they cannot be installed on Etendo 27.
+
+```groovy title="Before (Etendo 26)"
+version = "3.2.1"
+implementation('com.etendoerp.platform:etendo-core:[26.1.0,26.4.0)')
+```
+
+```groovy title="After (Etendo 27)"
+version = "4.0.0"
+implementation('com.etendoerp.platform:etendo-core:[27.1.0,27.2.0)')
+```
+
+- Declare the core dependency exactly once.
+- Keep `version` in `build.gradle` and in `src-db/database/sourcedata/AD_MODULE.xml` equal.
+- Point dependencies on other modules to their Etendo 27 versions. Those versions must be published before a JAR-based environment can resolve them.
+
+---
+
+### E5. Merging newer code into a migrated branch
+
+**When it breaks:** Compile · **When:** Post · **How:** Automatic (rerun the migration)
+
+Code added on `main`/`develop` after a module was migrated still uses the old APIs (`javax.*`, `org.hibernate.criterion`, `org.apache.commons.lang`). Merging it raises **no conflict**; the problem only appears when compiling.
+
+After every merge of newer code into a migrated branch, apply the changes in this guide again to the merged code and recompile, **including the tests** (`./gradlew compileTestJava`): the standard build (`smartbuild`) does not compile `src-test`.
+
+---
+
+### E6. Tomcat 11
+
+**When it breaks:** Runtime · **When:** Post · **How:** Assisted
+
+Etendo 27 is Jakarta EE (Servlet 6). It compiles on any Tomcat, but the webapp **does not deploy on Tomcat 9**, which is `javax.servlet`. It needs Tomcat 10.1 or later; the supported target is **Tomcat 11**.
+
+- Tomcat 11 runs on Java 17 and later.
+- Update `catalina.base` / `catalina.home` in `gradle.properties` and `Openbravo.properties` to the new Tomcat.
+- Review `context.xml` and `server.xml` customizations: any class they reference must be a `jakarta` (Tomcat 10+) class.
+- Docker: use a pinned Tomcat 11 image tag.
+
 ---
 
 ## Changes
@@ -134,6 +268,7 @@ Replace the following imports wherever they appear:
 | `import javax.enterprise.inject.Vetoed;`             | `import jakarta.enterprise.inject.Vetoed;`             |
 | `import javax.enterprise.inject.spi.Bean;`           | `import jakarta.enterprise.inject.spi.Bean;`           |
 | `import javax.enterprise.inject.spi.BeanManager;`    | `import jakarta.enterprise.inject.spi.BeanManager;`    |
+| `import javax.enterprise.context.spi.CreationalContext;` | `import jakarta.enterprise.context.spi.CreationalContext;` |
 | `import javax.enterprise.util.AnnotationLiteral;`    | `import jakarta.enterprise.util.AnnotationLiteral;`    |
 | `import javax.inject.Inject;`                        | `import jakarta.inject.Inject;`                        |
 
@@ -652,6 +787,75 @@ if (errorStream == null) {
     1. The `WebhookServiceHandler` servlet is registered in `web.xml` at `/webhooks/*`.
     2. Any authentication filter that wraps servlet requests has been fully migrated from `javax.servlet.*` to `jakarta.servlet.*`.
     3. The security bypass for the `/webhooks/*` URL pattern is still active after the migration (check `AD_MODEL_OBJECT_MAPPING` and any filter `url-pattern` excludes).
+
+---
+
+### 17. `OBCriteria.uniqueResult()` with a projection → `uniqueResult(Class)`
+
+**When it breaks:** Compile and Runtime · **When:** Post · **How:** Automatic
+
+`OBCriteria` is no longer built on Hibernate's legacy Criteria API, and `uniqueResult()` is now typed:
+
+- `uniqueResult()` returns the entity type `E` of `OBCriteria<E>`. The usual cast `(Order) criteria.uniqueResult()` still compiles (it is simply redundant now), and `Order order = criteria.uniqueResult();` works without a cast.
+- When a projection is set (`setProjection(...)`: count, max, sum, …), the result is not an entity, so it must be read with `uniqueResult(Class)`. Calling `uniqueResult()` with a projection set throws `OBException: Projection must not be set to use this method`.
+
+#### How to migrate
+
+```java title="Before (Hibernate 5.x)"
+criteria.setProjection(Projections.max(OrderLine.PROPERTY_LINENO));
+Long maxLineNo = (Long) criteria.uniqueResult();
+```
+
+```java title="After (Hibernate 6.x)"
+criteria.setProjection(Projections.max(OrderLine.PROPERTY_LINENO));
+Long maxLineNo = criteria.uniqueResult(Long.class);
+```
+
+!!! danger "Compiles, but fails at runtime"
+    Code that stores the result in an `Object` variable (`Object o = criteria.uniqueResult();`) still compiles but throws at runtime. Search for every `setProjection` call and check how the result is read.
+
+!!! info "In Mockito tests"
+    Stub the same overload the code under test calls, with the same class:
+
+    ```java title="Before"
+    when(criteria.uniqueResult()).thenReturn(5L);
+    ```
+
+    ```java title="After"
+    when(criteria.uniqueResult(Long.class)).thenReturn(5L);
+    ```
+
+    A stub of `uniqueResult()` that returns a number, a date or any non-entity value no longer compiles.
+
+---
+
+### 18. CDI 4.0: `Instance` has new abstract methods
+
+**When it breaks:** Compile · **When:** Post · **How:** Assisted
+
+Jakarta CDI 4.0 added two abstract methods to `jakarta.enterprise.inject.Instance`: `getHandle()` and `handles()`. Hand-written implementations of `Instance` (typically anonymous classes in tests) fail to compile:
+
+```text
+<anonymous ...> is not abstract and does not override abstract method handles() in Instance
+```
+
+#### How to migrate
+
+Implement both methods. In test doubles that never use them, follow the pattern used for the other unused methods:
+
+```java
+@Override
+public Handle<MyBean> getHandle() {
+  throw new UnsupportedOperationException();
+}
+
+@Override
+public Iterable<? extends Handle<MyBean>> handles() {
+  throw new UnsupportedOperationException();
+}
+```
+
+Alternatively, replace the hand-written implementation with a Mockito mock (`mock(Instance.class)`).
 
 ---
 

@@ -77,11 +77,10 @@ public class MetadataOnTab extends SimpleCallout {
     critParam.add(Restrictions.eq(Parameter.PROPERTY_TAB, tab));
     critParam.setProjection(Projections.max(Parameter.PROPERTY_SEQUENCENUMBER));
 
-    Object result = critParam.uniqueResult();
-    if (result == null) {
+    Long maxSeqNo = critParam.uniqueResult(Long.class);
+    if (maxSeqNo == null) {
       return 10;
     }
-    long maxSeqNo = (Long) result;
 
     return (int) (maxSeqNo + 10);
   }
