@@ -674,12 +674,17 @@ public class OBCriteria<E extends BaseOBObject> {
     return projection != null ? projection.getProjection() : null;
   }
 
-  public void setProjection(Projection projection) {
+  /**
+   * Sets the projection of the query. Returns this criteria so calls can be chained, as the other
+   * query-building methods do (and as the Hibernate 5 based OBCriteria did).
+   */
+  public OBCriteria<E> setProjection(Projection projection) {
     if (this.projection == null) {
       this.projection = new ProjectionEntry(projection);
     } else {
       this.projection.setProjection(projection);
     }
+    return this;
   }
 
   // Inner classes
