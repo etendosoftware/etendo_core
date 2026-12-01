@@ -150,8 +150,8 @@ public class EtendoPostgresDialect extends PostgreSQLDialect {
 
       @Override
       protected void registerSpecificFunctions(FunctionContributions functionContributions) {
-        // PostgreSQL has no unique functions that don't exist in Oracle in this current setup
-        // This hook is available for future PostgreSQL-only functions
+        log.debug("Registering to_number(any[, varchar]):numeric function");
+        registerToNumber(functionContributions);
 
         // Allow external modules to contribute PostgreSQL-specific functions
         if (contributorRegistry != null) {
@@ -159,6 +159,25 @@ public class EtendoPostgresDialect extends PostgreSQLDialect {
         }
       }
     };
+  }
+
+  /**
+   * Registers `to_number` the way the Etendo database defines it. Hibernate 6's built-in
+   * PostgreSQL `to_number` only accepts character arguments, but prescript-PostgreSql.sql adds
+   * `to_number(text|interval|integer|bigint|numeric)` overloads (Oracle compatibility), and HQL
+   * written for Hibernate 5 relies on them (e.g. to_number(c_divide(...)),
+   * to_number(m_get_converted_aumqty(...))). PostgreSQL's own to_number(text, format) is kept. See
+   * {@link ToNumberArgumentsValidator}. The Oracle dialect registers its own to_number for the same
+   * reason.
+   *
+   * @param functionContributions Function contributions provided by Hibernate.
+   */
+  private static void registerToNumber(FunctionContributions functionContributions) {
+    functionContributions.getFunctionRegistry()
+        .namedDescriptorBuilder("to_number")
+        .setArgumentsValidator(new ToNumberArgumentsValidator())
+        .setReturnTypeResolver(FunctionReturnType.BIGDECIMAL_RETURN_TYPE)
+        .register();
   }
 
   /**

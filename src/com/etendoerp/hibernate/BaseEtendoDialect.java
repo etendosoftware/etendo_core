@@ -4,6 +4,8 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.hibernate.boot.model.FunctionContributions;
 import org.hibernate.query.sqm.function.FunctionKind;
+import org.hibernate.query.sqm.produce.function.ArgumentTypesValidator;
+import org.hibernate.query.sqm.produce.function.FunctionParameterType;
 import org.hibernate.query.sqm.produce.function.PatternFunctionDescriptorBuilder;
 import org.hibernate.query.sqm.produce.function.StandardArgumentsValidators;
 
@@ -85,6 +87,9 @@ public abstract class BaseEtendoDialect {
 
     log.debug("Registering to_timestamp():timestamp function");
     registerToTimestamp(functionContributions);
+
+    log.debug("Registering c_divide(numeric, numeric):numeric function");
+    registerCDivide(functionContributions);
 
     log.debug("Common functions registered");
   }
@@ -271,6 +276,29 @@ public abstract class BaseEtendoDialect {
     );
     patternFunctionDescriptorBuilder.setArgumentsValidator(StandardArgumentsValidators.exactly(2));
     patternFunctionDescriptorBuilder.setReturnTypeResolver(FunctionReturnType.TIMESTAMP_RETURN_TYPE).register();
+  }
+
+  /**
+   * Registers the `c_divide` database function (division that returns NULL instead of failing,
+   * e.g. when the divisor is 0).
+   * It exists in both Oracle and PostgreSQL (src-db/database/model/functions/C_DIVIDE.xml).
+   * Without this registration Hibernate 6 types the result as Object, which breaks any typed
+   * function wrapping it, e.g. to_number(c_divide(a, b)).
+   *
+   * @param functionContributions Function contributions provided by Hibernate.
+   */
+  protected void registerCDivide(FunctionContributions functionContributions) {
+    PatternFunctionDescriptorBuilder patternFunctionDescriptorBuilder = new PatternFunctionDescriptorBuilder(
+        functionContributions.getFunctionRegistry(),
+        "c_divide",
+        FunctionKind.NORMAL,
+        "c_divide(?1, ?2)"
+    );
+    // C_DIVIDE(p_dividendo NUMERIC, p_divisor NUMERIC) RETURNS NUMERIC
+    patternFunctionDescriptorBuilder.setArgumentsValidator(new ArgumentTypesValidator(
+        StandardArgumentsValidators.exactly(2), FunctionParameterType.NUMERIC,
+        FunctionParameterType.NUMERIC));
+    patternFunctionDescriptorBuilder.setReturnTypeResolver(FunctionReturnType.BIGDECIMAL_RETURN_TYPE).register();
   }
 
   // ========== ABSTRACT METHODS FOR DATABASE-SPECIFIC IMPLEMENTATIONS ==========
