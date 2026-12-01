@@ -86,6 +86,7 @@ import org.openbravo.client.application.report.ReportingUtilsIntegrationTest;
 import org.openbravo.service.json.DefaultJsonDataServiceIntegrationTest;
 import org.openbravo.erpCommon.utility.DimensionDisplayUtilityIntegrationTest;
 import org.openbravo.erpCommon.utility.OBCurrencyUtilsIntegrationTest;
+import org.openbravo.erpCommon.utility.OBMessageUtilsMessageBDTest;
 import org.openbravo.email.ResolvedSmtpConfigTest;
 import org.openbravo.email.SmtpCascadeResolverTest;
 import org.openbravo.email.actionhandler.TestSmtpConnectionActionHandlerTest;
@@ -150,6 +151,7 @@ import org.openbravo.test.dal.DalTest;
 import org.openbravo.test.dal.DalUtilTest;
 import org.openbravo.test.dal.DynamicEntityTest;
 import org.openbravo.test.dal.HiddenUpdateTest;
+import org.openbravo.test.dal.HqlDatabaseFunctionsTest;
 import org.openbravo.test.dal.ImageTest;
 import org.openbravo.test.dal.IssuesTest;
 import org.openbravo.test.dal.MappingGenerationTest;
@@ -314,6 +316,7 @@ import org.openbravo.userinterface.selectors.test.ExpressionsTest;
     DalLockingTest.class, //
     CentralBrokerTest.class, //
     DalUtilTest.class, //
+    HqlDatabaseFunctionsTest.class, //
     DalConnectionProviderTest.class, //
     DynamicEntityTest.class, //
     HiddenUpdateTest.class, //
@@ -544,6 +547,7 @@ import org.openbravo.userinterface.selectors.test.ExpressionsTest;
 
     // Core coverage — integration tests
     OBCurrencyUtilsIntegrationTest.class,
+    OBMessageUtilsMessageBDTest.class, //
     DimensionDisplayUtilityIntegrationTest.class,
     KernelUtilsIntegrationTest.class,
     ReportingUtilsIntegrationTest.class,
