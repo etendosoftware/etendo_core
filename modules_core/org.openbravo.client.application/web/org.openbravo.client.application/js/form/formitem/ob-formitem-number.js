@@ -462,24 +462,26 @@ isc.OBNumberItem.addProperties({
     if (isc.isA.String(this.getValue())) {
       //if the string is a math expression do not perform rounding yet.
       if (this.getValue().indexOf('=') === -1) {
-        value = OB.Utilities.Number.OBPlainToOBMasked(
-          this.getValue(),
-          this.typeInstance.maskNumeric,
-          this.typeInstance.decSeparator,
-          this.typeInstance.groupSeparator,
-          OB.Format.defaultGroupingSize
+        // the string is validated before converting it. If it is not valid (e.g. a '.'
+        // typed as decimal separator when it is the group separator) it is kept as it
+        // is, so the validation reports the error instead of storing a wrong number
+        this.setValue(
+          OB.Utilities.Number.TypedStringToJS(
+            this.typeInstance,
+            this.getValue()
+          )
         );
       } else {
         value = this.getValue();
         isFormula = true;
+        this.setValue(
+          OB.Utilities.Number.OBMaskedToJS(
+            value,
+            this.typeInstance.decSeparator,
+            this.typeInstance.groupSeparator
+          )
+        );
       }
-      this.setValue(
-        OB.Utilities.Number.OBMaskedToJS(
-          value,
-          this.typeInstance.decSeparator,
-          this.typeInstance.groupSeparator
-        )
-      );
     } else {
       value = this.roundJsNumberUsingTypeInstance(
         this.getValue(),
