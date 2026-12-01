@@ -429,6 +429,44 @@ OB.Utilities.Number.IsValidValueString = function(type, numberStr) {
   return false;
 };
 
+// ** {{{ OB.Utilities.Number.TypedStringToJS }}} **
+//
+// Converts a number typed by the user (using the decimal and group separators of the
+// given type) into a JS number, rounded according to the numeric mask of the type.
+// The string is validated BEFORE converting it. Otherwise, a misplaced separator (for
+// instance a '.' typed as decimal separator when '.' is the group separator) would
+// be silently discarded by the conversion, multiplying the number by a power of 10.
+//
+// Parameters:
+// * {{{type}}}: The number type (maskNumeric, decSeparator and groupSeparator)
+// * {{{numberStr}}}: The string typed by the user
+// Return:
+// * The JS number, or the original string if it is not a valid number string, so
+//   that the caller can report it as invalid instead of using a corrupted value.
+OB.Utilities.Number.TypedStringToJS = function(type, numberStr) {
+  // Leading/trailing blanks and the invisible characters added when copying from other
+  // applications (e.g. U+202C from the Windows calculator, see issue #43483, or a non
+  // breaking space) are ignored, they must not make a valid number be rejected
+  var cleanNumberStr = numberStr
+    .replace(/\u202C/g, '')
+    .trim();
+  if (!OB.Utilities.Number.IsValidValueString(type, cleanNumberStr)) {
+    return numberStr;
+  }
+  var maskedNumber = OB.Utilities.Number.OBPlainToOBMasked(
+    cleanNumberStr,
+    type.maskNumeric,
+    type.decSeparator,
+    type.groupSeparator,
+    OB.Format.defaultGroupingSize
+  );
+  return OB.Utilities.Number.OBMaskedToJS(
+    maskedNumber,
+    type.decSeparator,
+    type.groupSeparator
+  );
+};
+
 OB.Utilities.Number.Grouping = {
   getGroupingModes: function() {
     return this.groupingModes;
