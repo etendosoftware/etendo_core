@@ -28,7 +28,7 @@ import java.util.Date;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 
 import org.junit.jupiter.api.Test;
 import org.openbravo.advpaymentmngt.utility.FIN_Utility;
@@ -84,10 +84,10 @@ public class PaymentTest_02 extends WeldBaseTest {
 
   /**
    * Set up test context after DAL is initialized.
-   * This is called after WeldBaseTest.classSetUp() completes.
+   * Runs before each test, after OBBaseTest.setUp() has set the default test context.
    */
-  @BeforeAll
-  public static void setUpTestContext() {
+  @BeforeEach
+  public void setUpTestContext() {
     try {
       TestUtility.setTestContext();
       log.info("Test context initialized for PaymentTest_01");
