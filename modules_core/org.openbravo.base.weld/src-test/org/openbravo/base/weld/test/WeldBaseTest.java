@@ -51,6 +51,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
  *
  * @author mtaal
  */
+// LifecycleMethodsExtension must come first: it wraps ArquillianExtension, which otherwise skips
+// @BeforeEach/@AfterEach methods when running with the embedded Weld container.
+@ExtendWith(LifecycleMethodsExtension.class)
 @ExtendWith(ArquillianExtension.class)
 @ExtendWith(WeldInitializerExtension.class)
 public class WeldBaseTest extends OBBaseTest {
@@ -131,6 +134,18 @@ public class WeldBaseTest extends OBBaseTest {
     super.setUp();
     // Note: beanManager, kernelInitializer, weldUtils are still null here in JUnit 5
     // They will be injected by Arquillian after this method completes
+  }
+
+  /**
+   * Only JUnit 4 (Vintage) runs this method: JUnit 5 ignores {@code org.junit.Before}. Under JUnit 4
+   * there is no CDI injection and {@link #setUp()} is not called, so the test would fail later with
+   * misleading errors (null OBContext, WELD-001333). Fail fast with the actual cause instead.
+   */
+  @org.junit.Before
+  public void failWhenRunWithJUnit4() {
+    throw new IllegalStateException(getClass().getName()
+        + " extends WeldBaseTest, which requires JUnit 5: use org.junit.jupiter.api.Test and the"
+        + " JUnit 5 lifecycle annotations (see the Hibernate 6 & Jakarta migration guide).");
   }
 
   /**
