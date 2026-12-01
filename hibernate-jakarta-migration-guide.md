@@ -430,7 +430,12 @@ public HttpSessionContext getSessionContext() {
 
 ### 7. `Restriction.ignoreCase()` removed — use `Restrictions.ilike()`
 
+**When it breaks:** Compile · **When:** Post · **How:** Assisted
+
 The legacy `ignoreCase()` method on `Criterion` (now `Restriction`) no longer exists. For case-insensitive equality, use `Restrictions.ilike()` with the exact value.
+
+!!! danger "Do not just delete `.ignoreCase()`"
+    Removing the call makes the code compile again, but the query silently becomes **case-sensitive**: rows that matched before (for example a search key stored as `Success` looked up as `SUCCESS`) are no longer found, and nothing fails at build time. Review every removed `.ignoreCase()`: replace it as shown below when the lookup must stay case-insensitive. (The core made `OBMessageUtils.messageBD()` case-sensitive by default on purpose, see [20](#20-obmessageutilsmessagebd-is-case-sensitive-by-default).)
 
 #### How to migrate
 
@@ -443,6 +448,9 @@ criteria.add(Restrictions.ilike(MyEntity.PROPERTY_NAME, value));
 ```
 
 `Restrictions.ilike()` performs a case-insensitive match (equivalent to PostgreSQL `ILIKE`). When you need an exact match regardless of case, pass the value without wildcards.
+
+!!! warning "`ilike` is a LIKE"
+    `_` and `%` in the value act as wildcards (`ilike(PROPERTY_SEARCHKEY, "RefInv_NegativeQty")` also matches `RefInvXNegativeQty`). Hibernate 5's `eq(...).ignoreCase()` was an exact comparison. If the value can contain `_` or `%` and an exact match matters, check the result in Java (`equalsIgnoreCase`) or filter on a lower-cased value.
 
 ---
 
@@ -856,6 +864,140 @@ public Iterable<? extends Handle<MyBean>> handles() {
 ```
 
 Alternatively, replace the hand-written implementation with a Mockito mock (`mock(Instance.class)`).
+
+---
+
+### 19. Tests extending `OBBaseTest` / `WeldBaseTest` must use JUnit 5
+
+**When it breaks:** Runtime (tests) · **When:** Post (on Etendo 26 `OBBaseTest`/`WeldBaseTest` are JUnit 4 only) · **How:** Automatic (OpenRewrite `org.openrewrite.java.testing.junit5.JUnit4to5Migration`, from rewrite-testing-frameworks; not yet part of the Etendo recipes) + Assisted (rules and runners without a direct equivalent)
+
+The core test infrastructure now runs on JUnit 5 (Jupiter). `WeldBaseTest` is JUnit 5 only (`@ExtendWith(ArquillianExtension.class)`); `OBBaseTest` keeps a JUnit 4 compatibility hook, but its cleanup differs. A JUnit 4 test class (`org.junit.Test`) that extends them still compiles and is run by the JUnit Vintage engine, but:
+
+- **`WeldBaseTest` subclasses:** CDI injection never happens and `setUp()` is not called (the override only carries `@BeforeEach`). The core now stops such tests right away with `IllegalStateException: <class> extends WeldBaseTest, which requires JUnit 5 ...`. Without that check they failed with `OBContext.getOBContext() is null`, `WELD-001333: BeanManager method getBeans() is not available after shutdown`, or used a container left over from a previous class.
+- **`OBBaseTest` subclasses:** the JUnit 4 cleanup always **rolls back** the DAL transaction, while JUnit 5 (and the Hibernate 5 infrastructure) commit it when the test passes. Tests that rely on that final commit (for example to persist the removal of data they committed earlier) leave data behind.
+
+#### How to migrate
+
+| JUnit 4 | JUnit 5 |
+|---|---|
+| `org.junit.Test` | `org.junit.jupiter.api.Test` |
+| `@Before` / `@After` | `@BeforeEach` / `@AfterEach` |
+| `@BeforeClass` / `@AfterClass` | `@BeforeAll` / `@AfterAll` |
+| `@Rule ExpectedException` | `assertThrows(...)` |
+| `@RunWith(Parameterized.class)`, `ParameterCdiTestRule` | `@ParameterizedTest` + `@MethodSource` / `@ValueSource` (the parameter becomes a method argument) |
+| `@Test(expected = X.class)` | `assertThrows(X.class, () -> ...)` |
+| `@Ignore` | `@Disabled` |
+| `@RunWith(MockitoJUnitRunner.class)` | `@ExtendWith(MockitoExtension.class)` |
+| `Assume.assumeThat(...)` | `Assumptions.assumeTrue(...)` |
+
+```java title="Before (JUnit 4)"
+@Test
+public void testSameReferencedInventoryInDifferentBinsNotPossible() throws Exception {
+  ...
+  thrown.expect(OBException.class);
+  thrown.expectMessage(containsString(" referenced inventory is also located in bin: "));
+  new BoxProcessor(refInv, storageDetailsJS, BIN_SPAIN_L03).createAndProcessGoodsMovement();
+}
+```
+
+```java title="After (JUnit 5)"
+@Test
+public void testSameReferencedInventoryInDifferentBinsNotPossible() throws Exception {
+  ...
+  final OBException exception = assertThrows(OBException.class,
+      () -> new BoxProcessor(refInv, storageDetailsJS, BIN_SPAIN_L03)
+          .createAndProcessGoodsMovement());
+  assertThat(exception.getMessage(), containsString(" referenced inventory is also located in bin: "));
+}
+```
+
+Keep the existing assertion calls (`org.junit.Assert.*` still works in JUnit 5 tests) so that only the test lifecycle changes, not what the test checks. Pure Mockito unit tests that do not extend `OBBaseTest`/`WeldBaseTest` keep working under JUnit 4, but migrating them too is recommended.
+
+!!! warning "Suite order is not guaranteed"
+    A JUnit 5 `@Suite` runs nested suites first, then JUnit 4 classes, then JUnit 5 classes, whatever the order in `@SelectClasses`. A JUnit 4 `@RunWith(Suite.class)` ran them in the listed order. Tests must not depend on data left by, or absent because of, other tests: commit only what you clean up afterwards, and roll back the rest.
+
+---
+
+### 20. `OBMessageUtils.messageBD()` is case-sensitive by default
+
+**When it breaks:** Runtime (behavior change) · **When:** Post · **How:** Assisted
+
+In Etendo 26, `OBMessageUtils.messageBD(String)` and `messageBD(String, boolean escape)` found the `AD_Message` search key and, when no message existed, the `AD_Element` column name, **ignoring case**. From Etendo 27 they match **case-sensitively**: the code must be written exactly as it is stored. To ignore case, call the three-argument overload with `ignoreCase = true`.
+
+```java title="Etendo 26"
+OBMessageUtils.messageBD("success");               // found AD_Message "Success"
+```
+
+```java title="Etendo 27"
+OBMessageUtils.messageBD("success");               // not found: returns the code itself, "success"
+OBMessageUtils.messageBD("Success");               // found
+OBMessageUtils.messageBD("success", true, true);   // found: ignoreCase = true
+```
+
+Nothing fails: a key with the wrong case simply returns the key instead of the translated text, so the user sees the raw code in a message or a label.
+
+- `messageBD(String strCode, boolean ignoreCase, boolean escape)` with `ignoreCase = true` compares ignoring case but still exactly: `_` and `%` in the code are not wildcards.
+- `Utility.messageBD(ConnectionProvider, ...)` / `BasicUtility.messageBD(...)` (SQLC based) do not change: they were already case-sensitive in Etendo 26.
+
+#### How to migrate
+
+Search your module for `messageBD(` (Java) and for `@...@` message codes passed to `OBMessageUtils`/`Utility.translateError`/`parseTranslation`, and check that each code matches the `Search Key` of its `AD_Message` (or the `DB Column Name` of its `AD_Element`) exactly, including case. Fix the code in Java, not the search key in the dictionary (other modules may use it). Where the case of the code is not under your control (for example it comes from user input or an external system), use `messageBD(code, true, escape)`.
+
+---
+
+### 21. Database functions used in HQL must be registered with a return type
+
+**When it breaks:** Runtime · **When:** Post · **How:** Assisted
+
+Hibernate 5 passed any unknown function in HQL straight to the database. Hibernate 6 still accepts an unregistered function, but types its result as `Object`, and **type-checks the arguments of registered functions**. An unregistered function wrapped in a typed one fails when the query is built:
+
+```text
+FunctionArgumentException: Parameter 1 of function 'to_number()' has type 'STRING',
+but argument is of type 'java.lang.Object'
+```
+
+The same applies when the result is compared, summed or read with a typed `createQuery(hql, BigDecimal.class)`.
+
+#### How to migrate
+
+Register every database function your HQL uses, with its real return type, in your module's `SQLFunctionRegister`. Its method now returns `SqmFunctionDescriptor` instead of `SQLFunction`, and Hibernate 6 keeps `StandardSQLFunction`, so the definitions stay the same:
+
+```java title="Before (Hibernate 5.x)"
+import org.hibernate.dialect.function.SQLFunction;
+import org.hibernate.dialect.function.StandardSQLFunction;
+import org.hibernate.type.StandardBasicTypes;
+
+@ApplicationScoped
+public class MySQLFunctionRegister implements SQLFunctionRegister {
+  @Override
+  public Map<String, SQLFunction> getSQLFunctions() {
+    Map<String, SQLFunction> functions = new HashMap<>();
+    functions.put("my_amount", new StandardSQLFunction("my_amount", StandardBasicTypes.BIG_DECIMAL));
+    return functions;
+  }
+}
+```
+
+```java title="After (Hibernate 6.x)"
+import org.hibernate.dialect.function.StandardSQLFunction;
+import org.hibernate.query.sqm.function.SqmFunctionDescriptor;
+import org.hibernate.type.StandardBasicTypes;
+
+@ApplicationScoped
+public class MySQLFunctionRegister implements SQLFunctionRegister {
+  @Override
+  public Map<String, SqmFunctionDescriptor> getSQLFunctions() {
+    Map<String, SqmFunctionDescriptor> functions = new HashMap<>();
+    functions.put("my_amount", new StandardSQLFunction("my_amount", StandardBasicTypes.BIG_DECIMAL));
+    return functions;
+  }
+}
+```
+
+Use the database function's return type (`NUMERIC` → `BIG_DECIMAL`, `VARCHAR` → `STRING`, `TIMESTAMP` → `TIMESTAMP`, …). Functions that did not need a register in Etendo 26 because they were only used untyped may need one now.
+
+!!! info "Already registered by the core"
+    The core registers its own database functions, including `c_divide(numeric, numeric)` and `to_number` with the overloads the Etendo database defines (`text`, `integer`, `bigint`, `numeric`, `interval`, and `text, format`), so `to_number(c_divide(a, b))` or `to_number(<numeric expression>)` work without any change.
 
 ---
 

@@ -4,10 +4,10 @@ import static org.junit.Assert.assertEquals;
 
 import java.math.BigDecimal;
 
-import org.junit.After;
 import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.openbravo.base.secureApp.VariablesSecureApp;
 import org.openbravo.base.weld.test.WeldBaseTest;
 import org.openbravo.client.kernel.RequestContext;
@@ -30,7 +30,7 @@ public class CancelPromotionsTest extends WeldBaseTest {
    *     if an error occurs during setup
    */
   @Override
-  @Before
+  @BeforeEach
   public void setUp() throws Exception {
     super.setUp();
     OBContext.setOBContext(TestConstants.Users.ADMIN, TestConstants.Roles.FB_GRP_ADMIN, TestConstants.Clients.FB_GRP,
@@ -86,7 +86,7 @@ public class CancelPromotionsTest extends WeldBaseTest {
   /**
    * Clean up the test environment after each test case has been executed.
    */
-  @After
+  @AfterEach
   public void cleanUp() {
     PriceAdjustment pa = (PriceAdjustment) OBDal.getInstance().createCriteria(PriceAdjustment.class).add(
         Restrictions.eq(PriceAdjustment.PROPERTY_NAME, "10% DISCOUNT TEST")).uniqueResult();

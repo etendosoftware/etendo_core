@@ -24,9 +24,9 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.List;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.openbravo.base.provider.OBProvider;
 import org.openbravo.base.weld.test.WeldBaseTest;
 import org.openbravo.client.application.OBUIAPPViewImplementation;
@@ -57,7 +57,7 @@ public class RoleAccessGeneration extends WeldBaseTest {
 
   private Role role;
 
-  @Before
+  @BeforeEach
   public void createDummyRole() {
     role = OBProvider.getInstance().get(Role.class);
     Client client = OBDal.getInstance().get(Client.class, CLIENT_ID);
@@ -120,7 +120,7 @@ public class RoleAccessGeneration extends WeldBaseTest {
     OBDal.getInstance().refresh(role);
   }
 
-  @After
+  @AfterEach
   public void deleteDummyRole() {
     OBDal.getInstance().rollbackAndClose();
   }

@@ -22,16 +22,17 @@ import static org.hamcrest.Matchers.closeTo;
 import static org.junit.Assert.assertThat;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Date;
 
 import org.apache.commons.lang3.time.DateUtils;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
 import org.openbravo.advpaymentmngt.actionHandler.FundsTransferActionHandler;
 import org.openbravo.advpaymentmngt.process.FIN_TransactionProcess;
 import org.openbravo.base.exception.OBException;
@@ -75,7 +76,7 @@ public class FundsTransferTest extends WeldBaseTest {
   private GLItem glitem;
   private ConversionRate conversion_rate;
 
-  @Before
+  @BeforeEach
   public void setUpEnvironment() throws Exception {
     OBContext.setOBContext(USER_ID, ROLE_ID, CLIENT_ID, ORGANIZATION_ID);
 
@@ -140,11 +141,12 @@ public class FundsTransferTest extends WeldBaseTest {
     testTransactions(caja_clone, banco_clone, TRANSACTION_AMT, FEE_AMT_FROM, TRANSACTION_AMT, null);
   }
 
-  @Test(expected = OBException.class)
+  @Test
   @Order(4)
   public void testFundsTransferConversionRateError() {
-    FundsTransferActionHandler.createTransfer(TODAY, caja_clone, banco_gbp, glitem, TRANSACTION_AMT,
-        null, null, null);
+    assertThrows(OBException.class,
+        () -> FundsTransferActionHandler.createTransfer(TODAY, caja_clone, banco_gbp, glitem,
+            TRANSACTION_AMT, null, null, null));
   }
 
   @Test
@@ -226,7 +228,7 @@ public class FundsTransferTest extends WeldBaseTest {
         debit_amt_checked && origin_fee_checked && deposit_amt_checked && target_fee_checked);
   }
 
-  @After
+  @AfterEach
   public void cleanEnvironment() {
     deleteAccount(banco_clone);
     deleteAccount(banco_gbp);

@@ -33,9 +33,9 @@ import java.util.concurrent.ScheduledExecutorService;
 import javax.servlet.ServletContext;
 import javax.servlet.ServletContextEvent;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedConstruction;
 import org.openbravo.base.weld.test.WeldBaseTest;
 import org.openbravo.erpCommon.ad_process.HeartbeatProcess;
@@ -52,7 +52,7 @@ public class HeartbeatListenerTest extends WeldBaseTest {
   private ServletContextEvent mockEvent;
 
   @Override
-  @Before
+  @BeforeEach
   public void setUp() throws Exception {
     super.setUp();
     heartbeatListener = new HeartbeatListener();
@@ -149,7 +149,7 @@ public class HeartbeatListenerTest extends WeldBaseTest {
   /**
    * Cleans up the test environment.
    */
-  @After
+  @AfterEach
   public void cleanUp() {
     try {
       // Ensure scheduler is shutdown after each test

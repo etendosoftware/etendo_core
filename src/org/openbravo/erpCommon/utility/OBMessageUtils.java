@@ -24,6 +24,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import org.openbravo.base.exception.OBException;
+import org.openbravo.base.structure.BaseOBObject;
 import org.openbravo.base.secureApp.VariablesSecureApp;
 import org.openbravo.client.kernel.RequestContext;
 import org.openbravo.dal.core.OBContext;
@@ -44,13 +45,24 @@ import org.openbravo.utils.Replace;
 public class OBMessageUtils {
   static Logger log4j = LogManager.getLogger();
 
+  /**
+   * Translates the given code into a message from the application dictionary, matching the search
+   * key case-sensitively. See {@link #messageBD(String, boolean, boolean)}.
+   *
+   * @param strCode
+   *          String with the search key to search.
+   * @param escape
+   *          Escape \n and " characters
+   * @return String with the translated message.
+   */
   public static String messageBD(String strCode, boolean escape) {
-    return messageBD(strCode, true, escape);
+    return messageBD(strCode, false, escape);
   }
 
   /**
    * Translate the given code into some message from the application dictionary. It searches first
-   * in AD_Message table and if there are not matchings then in AD_Element table.
+   * in AD_Message table and if there are not matchings then in AD_Element table. The code is matched
+   * case-sensitively; use {@link #messageBD(String, boolean, boolean)} to ignore case.
    * 
    * @param strCode
    *          String with the search key to search.
@@ -58,14 +70,15 @@ public class OBMessageUtils {
    */
 
   public static String messageBD(String strCode) {
-    return messageBD(strCode, true, true);
+    return messageBD(strCode, false, true);
   }
 
   /**
    * @param strCode
    *          String with the search key to search.
    * @param ignoreCase
-   *          Ignore Case while finding message.
+   *          {@code true} to match the AD_Message search key and the AD_Element column name ignoring
+   *          case (exact match otherwise; {@code _} and {@code %} are not wildcards).
    * @param escape
    *          Escape \n and " characters
    * @return String with the translated message.
@@ -78,14 +91,8 @@ public class OBMessageUtils {
     try {
       OBContext.setAdminMode(false);
       log4j.debug("messageBD - Message Code: " + strCode);
-      OBCriteria<Message> obcMessage = OBDal.getInstance().createCriteria(Message.class);
-      if (ignoreCase) {
-        obcMessage.add(Restrictions.eq(Message.PROPERTY_SEARCHKEY, strCode));
-      } else {
-        obcMessage.add(Restrictions.eq(Message.PROPERTY_SEARCHKEY, strCode));
-      }
-      obcMessage.setMaxResults(1);
-      Message msg = (Message) obcMessage.uniqueResult();
+      Message msg = findIgnoringCaseIfRequested(Message.class, Message.PROPERTY_SEARCHKEY, strCode,
+          ignoreCase);
       if (msg != null) {
         strMessage = msg.getMessageText();
         if (OBContext.getOBContext().isTranslationInstalled()) {
@@ -107,9 +114,8 @@ public class OBMessageUtils {
     if ("".equals(strMessage)) {
       try {
         OBContext.setAdminMode(false);
-        OBCriteria<Element> obcElement = OBDal.getInstance().createCriteria(Element.class);
-        obcElement.add(Restrictions.eq(Element.PROPERTY_DBCOLUMNNAME, strCode));
-        Element element = (Element) obcElement.setMaxResults(1).uniqueResult();
+        Element element = findIgnoringCaseIfRequested(Element.class, Element.PROPERTY_DBCOLUMNNAME,
+            strCode, ignoreCase);
         if (element != null) {
           strMessage = element.getName();
           for (ElementTrl elementTrl : element.getADElementTrlList()) {
@@ -132,6 +138,26 @@ public class OBMessageUtils {
       strMessage = Replace.replace(Replace.replace(strMessage, "\n", "\\n"), "\"", "&quot;");
     }
     return strMessage;
+  }
+
+  /**
+   * Returns the first active record whose {@code property} equals {@code value}, either exactly or
+   * ignoring case. An HQL {@code upper(...) = upper(...)} comparison is used instead of
+   * {@code Restrictions.ilike()} so that {@code _} and {@code %} in the value are not wildcards.
+   */
+  private static <T extends BaseOBObject> T findIgnoringCaseIfRequested(Class<T> entityClass,
+      String property, String value, boolean ignoreCase) {
+    if (!ignoreCase) {
+      OBCriteria<T> criteria = OBDal.getInstance().createCriteria(entityClass);
+      criteria.add(Restrictions.eq(property, value));
+      criteria.setMaxResults(1);
+      return criteria.uniqueResult();
+    }
+    OBQuery<T> query = OBDal.getInstance()
+        .createQuery(entityClass, "as e where upper(e." + property + ") = upper(:value)");
+    query.setNamedParameter("value", value);
+    query.setMaxResult(1);
+    return query.uniqueResult();
   }
 
   /**

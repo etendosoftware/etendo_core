@@ -470,8 +470,21 @@ public class OBBaseTest {
       if (shouldMockServletContext()) {
         cleanMockServletContext();
       }
-      Mockito.framework().clearInlineMocks();
+      if (!isRunWithMockitoRunner()) {
+        Mockito.framework().clearInlineMocks();
+      }
     }
+  }
+
+  /**
+   * MockitoJUnitRunner (and its Silent/Strict variants) validates the stubbings of the class mocks
+   * after the whole test class has run. Clearing inline mocks after each test turns those mocks into
+   * plain objects, and the runner then fails with NotAMockException. Those runners manage their
+   * own mocks, so the defensive cleanup is skipped for them.
+   */
+  private boolean isRunWithMockitoRunner() {
+    org.junit.runner.RunWith runWith = getClass().getAnnotation(org.junit.runner.RunWith.class);
+    return runWith != null && runWith.value().getName().startsWith("org.mockito.");
   }
 
   /**

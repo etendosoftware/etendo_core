@@ -22,9 +22,9 @@ package org.openbravo.test.reducedtranslation;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.Assert.assertThat;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.openbravo.base.weld.test.WeldBaseTest;
 import org.openbravo.dal.core.OBContext;
 import org.openbravo.dal.service.OBDal;
@@ -37,19 +37,19 @@ import org.openbravo.test.base.TestConstants;
  */
 public class ReducedTranslationMenuEventObserverTest extends WeldBaseTest {
 
-  @Before
-  @After
+  @BeforeEach
+  @AfterEach
   public void doNotIncludeApplicationDictionaryInReducedTranslation() {
     updateApplicationDictionaryMenuTranslationStrategy(
         ReducedTrlTestConstants.EXCLUDE_FROM_REDUCED_TRANSLATION);
   }
 
-  @Before
+  @BeforeEach
   public void setModuleInDevelopmentYes() {
     setModuleInDevelopment(TestConstants.Modules.ID_CORE, true);
   }
 
-  @After
+  @AfterEach
   public void setModuleInDevelopmentNo() {
     setModuleInDevelopment(TestConstants.Modules.ID_CORE, false);
   }

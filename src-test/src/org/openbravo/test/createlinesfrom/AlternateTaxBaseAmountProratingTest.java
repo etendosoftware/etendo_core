@@ -29,9 +29,9 @@ import java.util.List;
 import org.codehaus.jettison.json.JSONArray;
 import org.codehaus.jettison.json.JSONException;
 import org.codehaus.jettison.json.JSONObject;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.openbravo.base.weld.WeldUtils;
 import org.openbravo.base.weld.test.WeldBaseTest;
 import org.openbravo.common.actionhandler.createlinesfromprocess.CreateInvoiceLinesFromProcess;
@@ -81,13 +81,13 @@ public class AlternateTaxBaseAmountProratingTest extends WeldBaseTest {
   private CreateLinesFromTestData data;
   private Preference preference;
 
-  @Before
+  @BeforeEach
   public void before() {
     OBContext.setOBContext(USER_ID, ROLE_ID, CLIENT_ID, ORGANIZATION_ID);
     data = new CLFTestDataPO_02();
   }
 
-  @After
+  @AfterEach
   public void after() {
     if (preference != null) {
       OBContext.setAdminMode();

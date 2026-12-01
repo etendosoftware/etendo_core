@@ -33,8 +33,8 @@ import java.util.Map;
 import jakarta.inject.Inject;
 
 import org.apache.commons.io.FileUtils;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.openbravo.base.model.Entity;
 import org.openbravo.base.model.ModelProvider;
 import org.openbravo.base.model.Property;
@@ -68,7 +68,7 @@ public class FreemarkerTemplateProcessorTest extends WeldBaseTest {
   @TemplateProcessor.Qualifier(FreemarkerTemplateProcessor.QUALIFIER)
   private TemplateProcessor templateProcessor;
 
-  @Before
+  @BeforeEach
   public void setUpFt() throws Exception {
     // super.setUp();
 

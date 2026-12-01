@@ -1,8 +1,8 @@
 package org.openbravo.advpaymentmngt.hqlinjections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
@@ -25,6 +25,10 @@ public class AddPaymentGLItemInjectorTest {
   private static final String EXPECTED_HQL = "p.id = :pid";
   public static final String PID_PARAMETER = "Should add pid parameter";
   public static final String CORRECT_HQL_CONDITION = "Should return correct HQL condition";
+  private static final String NO_RESULTS_HQL = "1=2";
+  private static final String NO_RESULTS_HQL_CONDITION =
+      "Should return a condition that matches no rows";
+  private static final String NO_PID_PARAMETER = "Should not add pid parameter";
 
   private AddPaymentGLItemInjector injector;
   private Map<String, String> requestParameters;
@@ -82,7 +86,7 @@ public class AddPaymentGLItemInjectorTest {
   }
 
   /**
-   * Verifies behavior when payment ID is null.
+   * Verifies that a null payment ID returns no rows (ETP-4150) and binds no parameter.
    */
   @Test
   public void testInsertHqlWithNullPaymentId() {
@@ -90,37 +94,47 @@ public class AddPaymentGLItemInjectorTest {
 
     String result = injector.insertHql(requestParameters, queryNamedParameters);
 
-    assertEquals(EXPECTED_HQL, result, CORRECT_HQL_CONDITION);
-    assertTrue(queryNamedParameters.containsKey(PID), PID_PARAMETER);
-    assertNull(queryNamedParameters.get(PID), "Parameter value should be null");
+    assertEquals(NO_RESULTS_HQL, result, NO_RESULTS_HQL_CONDITION);
+    assertFalse(queryNamedParameters.containsKey(PID), NO_PID_PARAMETER);
   }
 
   /**
-   * Verifies behavior when payment ID is empty string.
+   * Verifies that an empty payment ID returns no rows (ETP-4150) and binds no parameter.
    */
   @Test
   public void testInsertHqlWithEmptyPaymentId() {
-    String emptyId = "";
-    requestParameters.put(FIN_PAYMENT_ID, emptyId);
+    requestParameters.put(FIN_PAYMENT_ID, "");
 
     String result = injector.insertHql(requestParameters, queryNamedParameters);
 
-    assertEquals(EXPECTED_HQL, result, CORRECT_HQL_CONDITION);
-    assertEquals(emptyId, queryNamedParameters.get(PID), "Parameter value should be empty string");
+    assertEquals(NO_RESULTS_HQL, result, NO_RESULTS_HQL_CONDITION);
+    assertFalse(queryNamedParameters.containsKey(PID), NO_PID_PARAMETER);
   }
 
   /**
-   * Verifies behavior when payment ID parameter is missing.
+   * Verifies that the literal "null" sent by the client returns no rows (ETP-4150) and binds no
+   * parameter.
+   */
+  @Test
+  public void testInsertHqlWithNullStringPaymentId() {
+    requestParameters.put(FIN_PAYMENT_ID, "null");
+
+    String result = injector.insertHql(requestParameters, queryNamedParameters);
+
+    assertEquals(NO_RESULTS_HQL, result, NO_RESULTS_HQL_CONDITION);
+    assertFalse(queryNamedParameters.containsKey(PID), NO_PID_PARAMETER);
+  }
+
+  /**
+   * Verifies that a missing payment ID parameter returns no rows (ETP-4150) and binds no parameter.
    */
   @Test
   public void testInsertHqlWithMissingPaymentIdParameter() {
     // Don't put any fin_payment_id in requestParameters
-
     String result = injector.insertHql(requestParameters, queryNamedParameters);
 
-    assertEquals(EXPECTED_HQL, result, CORRECT_HQL_CONDITION);
-    assertTrue(queryNamedParameters.containsKey(PID), PID_PARAMETER);
-    assertNull(queryNamedParameters.get(PID), "Parameter value should be null when missing");
+    assertEquals(NO_RESULTS_HQL, result, NO_RESULTS_HQL_CONDITION);
+    assertFalse(queryNamedParameters.containsKey(PID), NO_PID_PARAMETER);
   }
 
   /**

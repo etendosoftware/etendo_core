@@ -24,8 +24,8 @@ import static org.junit.Assert.assertThat;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.openbravo.base.exception.OBException;
 import org.openbravo.base.secureApp.VariablesSecureApp;
 import org.openbravo.base.structure.BaseOBObject;
@@ -71,7 +71,7 @@ public class InvoiceDimensionsFromShipmentTest extends WeldBaseTest {
   private static final String LINE_DIMENSION_PREFIX = "ETP4762-LINE";
   private static final int UNIQUE_KEY_SUFFIX_LENGTH = 8;
 
-  @Before
+  @BeforeEach
   public void initialize() {
     log.info("Initializing Invoice Dimensions From Shipment Tests ...");
     OBContext.setOBContext(USER_ID, ROLE_ID, CLIENT_ID, ORG_ID);
@@ -241,6 +241,8 @@ public class InvoiceDimensionsFromShipmentTest extends WeldBaseTest {
     final ShipmentInOut shipment = TestUtils.cloneReceiptShipment(GOODS_SHIPMENT_ID, testName);
     final ShipmentInOutLine firstLine = shipment.getMaterialMgmtShipmentInOutLineList().get(0);
     final ShipmentInOutLine secondLine = TestUtils.cloneReceiptShipmentLine(firstLine, shipment);
+    // cloneReceiptShipmentLine does not add the line to the (already loaded) shipment line list
+    shipment.getMaterialMgmtShipmentInOutLineList().add(secondLine);
     secondLine.setLineNo(firstLine.getLineNo() + 10);
     OBDal.getInstance().flush();
     return shipment;
