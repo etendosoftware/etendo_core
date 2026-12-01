@@ -1,19 +1,16 @@
 package com.etendoerp.sequences.transactional;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
-import org.openbravo.base.weld.test.ParameterCdiTest;
-import org.openbravo.base.weld.test.ParameterCdiTestRule;
 import org.openbravo.base.weld.test.WeldBaseTest;
 import org.openbravo.dal.core.SessionHandler;
 import org.openbravo.dal.service.OBDal;
 import org.openbravo.model.ad.utility.Sequence;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.*;
 
@@ -23,27 +20,25 @@ import static org.junit.Assert.assertThat;
 
 public class TransactionalSequenceUpdateNextTest extends WeldBaseTest {
 
-    public static final List<Boolean> PARAMS = Arrays.asList(false, true);
 
-    @Rule
-    public ParameterCdiTestRule<Boolean> parameterValuesRule = new ParameterCdiTestRule<Boolean>(PARAMS);
-
-    private @ParameterCdiTest boolean updateNext;
+    private boolean updateNext;
     Sequence sequence;
 
-    @Before
+    @BeforeEach
     public void before() {
         sequence = SequenceTestUtils.createTransactionalSequence(TEST_CLIENT_ID, TEST_ORG_ID);
     }
 
-    @After
+    @AfterEach
     public void after() {
         SequenceTestUtils.deleteSequence(sequence);
     }
 
 
-    @Test
-    public void twoCallsUpdateNextWait() throws ExecutionException, InterruptedException {
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    public void twoCallsUpdateNextWait(boolean updateNext) throws ExecutionException, InterruptedException {
+        this.updateNext = updateNext;
         List<SequenceValueGetter> threads = new ArrayList<>();
         threads.add(new SequenceValue().setThreadNo(1).setUpdateNext(updateNext));
         threads.add(new SequenceValue().setThreadNo(2).waitBeforeStartMs(100).setUpdateNext(updateNext));
@@ -51,8 +46,10 @@ public class TransactionalSequenceUpdateNextTest extends WeldBaseTest {
         test(threads);
     }
 
-    @Test
-    public void twoCallsUpdateNextNoWait() throws ExecutionException, InterruptedException {
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    public void twoCallsUpdateNextNoWait(boolean updateNext) throws ExecutionException, InterruptedException {
+        this.updateNext = updateNext;
         List<SequenceValueGetter> threads = new ArrayList<>();
         threads.add(new SequenceValue().setThreadNo(1).setUpdateNext(updateNext));
         threads.add(new SequenceValue().setThreadNo(2).setUpdateNext(updateNext));

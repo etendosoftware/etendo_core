@@ -23,7 +23,7 @@ import java.util.HashMap;
 
 import jakarta.inject.Inject;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.openbravo.base.weld.test.WeldBaseTest;
 import org.openbravo.client.kernel.Component;
 import org.openbravo.client.kernel.ComponentGenerator;

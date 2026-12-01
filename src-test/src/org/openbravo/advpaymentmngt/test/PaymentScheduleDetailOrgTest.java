@@ -43,9 +43,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.openbravo.advpaymentmngt.test.PaymentScheduleDetailOrgTestUtils.DocData;
 import org.openbravo.base.secureApp.VariablesSecureApp;
 import org.openbravo.base.weld.test.WeldBaseTest;
@@ -79,7 +79,7 @@ public class PaymentScheduleDetailOrgTest extends WeldBaseTest {
   private record ReportedScenario(Order order, Invoice firstInvoice, Invoice secondInvoice) {
   }
 
-  @Before
+  @BeforeEach
   public void setUpContext() {
     OBContext.setOBContext(Users.ADMIN, Roles.FB_GRP_ADMIN, Clients.FB_GRP, Orgs.ESP);
     vars = new VariablesSecureApp(Users.ADMIN, Clients.FB_GRP, Orgs.ESP, Roles.FB_GRP_ADMIN);
@@ -89,7 +89,7 @@ public class PaymentScheduleDetailOrgTest extends WeldBaseTest {
     vars.setSessionValue("#DecimalSeparator|generalQtyEdition", ".");
   }
 
-  @After
+  @AfterEach
   public void rollback() {
     OBDal.getInstance().rollbackAndClose();
   }

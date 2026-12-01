@@ -28,7 +28,7 @@ import java.util.HashMap;
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.openbravo.base.model.Entity;
 import org.openbravo.base.model.ModelProvider;
 import org.openbravo.base.weld.test.WeldBaseTest;

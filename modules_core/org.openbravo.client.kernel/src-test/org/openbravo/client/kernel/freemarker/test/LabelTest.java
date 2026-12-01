@@ -28,8 +28,8 @@ import jakarta.inject.Inject;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.openbravo.base.provider.OBProvider;
 import org.openbravo.base.weld.test.WeldBaseTest;
 import org.openbravo.client.kernel.I18NComponent;
@@ -57,7 +57,7 @@ public class LabelTest extends WeldBaseTest {
   @Any
   private Instance<SessionDynamicTemplateComponent> components;
 
-  @Before
+  @BeforeEach
   public void setUpLt() throws Exception {
     // super.setUp();
     setSystemAdministratorContext();

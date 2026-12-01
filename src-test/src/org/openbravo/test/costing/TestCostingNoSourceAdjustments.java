@@ -25,7 +25,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.junit.After;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
@@ -1859,7 +1858,6 @@ public class TestCostingNoSourceAdjustments extends TestCostingBase {
   }
 
   @AfterEach
-  @After
   public void cleanUpCreatedTestData() {
     OBDal.getInstance().rollbackAndClose();
   }

@@ -79,7 +79,11 @@ public class ETagGeneration extends BaseDataSourceTestDal {
           Windows.SALES_ORDER, newEtag, HttpServletResponse.SC_NOT_MODIFIED);
     } finally {
       if (newPref != null) {
-        OBDal.getInstance().remove(newPref);
+        // The preference was committed above, so its removal must be committed too. Otherwise it
+        // depends on the test infrastructure committing on success (JUnit 4 under Y27 rolls back)
+        // and UomManagement stays enabled for every later test.
+        OBDal.getInstance().remove(OBDal.getInstance().get(Preference.class, newPref.getId()));
+        OBDal.getInstance().commitAndClose();
       }
     }
   }

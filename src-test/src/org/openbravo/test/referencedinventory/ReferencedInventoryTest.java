@@ -19,19 +19,14 @@
 
 package org.openbravo.test.referencedinventory;
 
-import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.Assert.assertThat;
-import static org.junit.Assume.assumeThat;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.math.BigDecimal;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.rules.ExpectedException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtensionContext;
@@ -62,9 +57,6 @@ public abstract class ReferencedInventoryTest extends WeldBaseTest {
           ReferencedInventoryTestUtils.ATTRIBUTE_LAPTOP_SERIALNO } };
   protected final boolean[] ISALLOCATED = { false, true };
 
-  @Rule
-  public ExpectedException thrown = ExpectedException.none();
-
   private boolean isAwoInstalled() {
     try {
       OBContext.setAdminMode(true);
@@ -74,7 +66,6 @@ public abstract class ReferencedInventoryTest extends WeldBaseTest {
     }
   }
 
-  @Before
   @BeforeEach
   public void initialize() {
     initReferencedInventoryContext();
@@ -92,7 +83,6 @@ public abstract class ReferencedInventoryTest extends WeldBaseTest {
   }
 
   @AfterEach
-  @After
   public void cleanUpCreatedTestData() {
     OBContext.setAdminMode(true);
     try {
@@ -120,8 +110,8 @@ public abstract class ReferencedInventoryTest extends WeldBaseTest {
 
   private void initReferencedInventoryContext() {
     boolean awoIsInstalled = isAwoInstalled();
-    assumeThat("Auto-Disabled test case as incompatible with AWO (found to be installed) ",
-        awoIsInstalled, is(false));
+    assumeFalse(awoIsInstalled,
+        "Auto-Disabled test case as incompatible with AWO (found to be installed) ");
 
     setQAAdminContext();
     VariablesSecureApp vsa = new VariablesSecureApp(OBContext.getOBContext().getUser().getId(),

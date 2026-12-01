@@ -20,9 +20,9 @@ import java.util.Map;
 import org.apache.commons.lang3.StringUtils;
 import org.codehaus.jettison.json.JSONArray;
 import org.codehaus.jettison.json.JSONObject;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -89,7 +89,7 @@ public class ManageVariantsDSTest extends WeldBaseTest {
   /**
    * Sets up the test environment.
    */
-  @Before
+  @BeforeEach
   public void setUp() {
     Mockito.framework().clearInlineMocks();
     mocks = MockitoAnnotations.openMocks(this);
@@ -109,7 +109,7 @@ public class ManageVariantsDSTest extends WeldBaseTest {
   /**
    * Tears down the test environment.
    */
-  @After
+  @AfterEach
   public void tearDown() {
     if (mockedOBDal != null) {
       mockedOBDal.close();

@@ -42,9 +42,9 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.codehaus.jettison.json.JSONObject;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.openbravo.base.secureApp.VariablesSecureApp;
@@ -101,7 +101,7 @@ public class InstanceManagementActionTest extends WeldBaseTest {
   private MutableBoolean isStopped;
 
   @Override
-  @Before
+  @BeforeEach
   public void setUp() throws Exception {
     super.setUp();
     // These tests execute the activation/deactivation logic against the real database, so make
@@ -899,7 +899,7 @@ public class InstanceManagementActionTest extends WeldBaseTest {
   /**
    * Cleans up the test environment.
    */
-  @After
+  @AfterEach
   public void cleanUp() {
     SessionHandler.getInstance().setDoRollback(true);
     try {

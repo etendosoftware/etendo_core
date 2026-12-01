@@ -20,26 +20,14 @@
 package org.openbravo.test.referencedinventory;
 
 import java.math.BigDecimal;
-import java.util.Arrays;
 
-import org.junit.Rule;
 import org.junit.jupiter.api.Test;
-import org.openbravo.base.weld.test.ParameterCdiTest;
-import org.openbravo.base.weld.test.ParameterCdiTestRule;
 import org.openbravo.dal.service.OBDal;
 
 /**
  * Partial unbox (1 unit of 10 units) of a storage detail without reservations
  */
 public class ReferencedInventoryPartialUnboxTest extends ReferencedInventoryUnboxTest {
-
-  @Rule
-  public ParameterCdiTestRule<ParamsUnboxTest> parameterValuesRule = new ParameterCdiTestRule<ParamsUnboxTest>(
-      Arrays.asList(new ParamsUnboxTest[] { new ParamsUnboxTest(
-          "Partial unbox (1 unit of 10 units) of a storage detail without reservations", "10",
-          "1") }));
-
-  private @ParameterCdiTest ParamsUnboxTest params;
 
   @Test
   public void allTests() throws Exception {

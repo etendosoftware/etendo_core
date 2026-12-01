@@ -21,17 +21,13 @@ package org.openbravo.test.referencedinventory;
 
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.Assert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import java.util.Arrays;
 import java.util.List;
 
-import org.junit.After;
-import org.junit.Rule;
-import org.junit.Test;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.openbravo.base.exception.OBException;
-import org.openbravo.base.weld.test.ParameterCdiTest;
-import org.openbravo.base.weld.test.ParameterCdiTestRule;
 import org.openbravo.dal.service.OBCriteria;
 import org.openbravo.dal.service.OBDal;
 import org.openbravo.dal.service.OBDao;
@@ -53,13 +49,9 @@ public class ReferencedInventoryBoxForcedReservation extends ReferencedInventory
       + "to reallocate 10 reserved quantities. This error is usually thrown when you try to move stock to other bin and you "
       + "have don't have enough stock available in the current bin to fulfill the reservation.";
 
-  @Rule
-  public ParameterCdiTestRule<ParamsBoxReservationTest> parameterValuesRule = new ParameterCdiTestRule<ParamsBoxReservationTest>(
-      Arrays.asList(new ParamsBoxReservationTest[] { new ParamsBoxReservationTest(
-          " Full Box (10 units of 10 units) of a storage details with a previous reservation of these 10 units.",
-          "10", "10") }));
-
-  private @ParameterCdiTest ParamsBoxReservationTest params;
+  private final ParamsBoxReservationTest params = new ParamsBoxReservationTest(
+      " Full Box (10 units of 10 units) of a storage details with a previous reservation of these 10 units.",
+      "10", "10");
 
   @Test
   public void testBoxSameBinIsPossible() throws Exception {
@@ -92,26 +84,26 @@ public class ReferencedInventoryBoxForcedReservation extends ReferencedInventory
 
   @Test
   public void testBoxInDifferentBinIsNotPossible() throws Exception {
-    thrown.expect(OBException.class);
-    thrown.expectMessage(equalTo(EXPECTED_ERROR));
-    testBox(BINS[1], PRODUCTS[0][0], PRODUCTS[0][1], params.qtyToBox, params.reservationQty, false,
-        true, false);
+    final OBException exception = assertThrows(OBException.class,
+        () -> testBox(BINS[1], PRODUCTS[0][0], PRODUCTS[0][1], params.qtyToBox,
+            params.reservationQty, false, true, false));
+    assertThat(exception.getMessage(), equalTo(EXPECTED_ERROR));
   }
 
   @Test
   public void testBoxInDifferentBinIsNotPossible2() throws Exception {
-    thrown.expect(OBException.class);
-    thrown.expectMessage(equalTo(EXPECTED_ERROR));
-    testBox(BINS[1], PRODUCTS[1][0], PRODUCTS[1][1], params.qtyToBox, params.reservationQty, true,
-        true, true);
+    final OBException exception = assertThrows(OBException.class,
+        () -> testBox(BINS[1], PRODUCTS[1][0], PRODUCTS[1][1], params.qtyToBox,
+            params.reservationQty, true, true, true));
+    assertThat(exception.getMessage(), equalTo(EXPECTED_ERROR));
   }
 
   @Test
   public void testBoxInDifferentBinIsNotPossible3() throws Exception {
-    thrown.expect(OBException.class);
-    thrown.expectMessage(equalTo(EXPECTED_ERROR));
-    testBox(BINS[1], PRODUCTS[2][0], PRODUCTS[2][1], params.qtyToBox, params.reservationQty, false,
-        true, true);
+    final OBException exception = assertThrows(OBException.class,
+        () -> testBox(BINS[1], PRODUCTS[2][0], PRODUCTS[2][1], params.qtyToBox,
+            params.reservationQty, false, true, true));
+    assertThat(exception.getMessage(), equalTo(EXPECTED_ERROR));
   }
 
   private void assertsReservation(final ReferencedInventory refInv, boolean isForceBin,
@@ -138,7 +130,6 @@ public class ReferencedInventoryBoxForcedReservation extends ReferencedInventory
   }
 
   @AfterEach
-  @After
   public void cleanUpCreatedTestData() {
     OBDal.getInstance().rollbackAndClose();
   }

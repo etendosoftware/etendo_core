@@ -43,9 +43,9 @@ import javax.net.ssl.HttpsURLConnection;
 
 import org.codehaus.jettison.json.JSONArray;
 import org.codehaus.jettison.json.JSONObject;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 import org.openbravo.base.exception.OBException;
 import org.openbravo.base.session.OBPropertiesProvider;
@@ -80,7 +80,7 @@ public class HeartbeatProcessTest extends WeldBaseTest {
   private ProcessContext mockContext;
 
   @Override
-  @Before
+  @BeforeEach
   public void setUp() throws Exception {
     super.setUp();
     OBDal.getInstance().commitAndClose();
@@ -247,7 +247,7 @@ public class HeartbeatProcessTest extends WeldBaseTest {
   /**
    * Cleans up the test environment.
    */
-  @After
+  @AfterEach
   public void cleanUp() {
     // Cleanup if needed
   }

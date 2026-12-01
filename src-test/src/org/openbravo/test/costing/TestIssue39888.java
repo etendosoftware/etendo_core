@@ -26,7 +26,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.junit.After;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.openbravo.base.exception.OBException;
@@ -380,7 +379,6 @@ public class TestIssue39888 extends TestCostingBase {
   }
 
   @AfterEach
-  @After
   public void cleanUpCreatedTestData() {
     OBDal.getInstance().rollbackAndClose();
   }

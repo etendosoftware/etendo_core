@@ -5,7 +5,6 @@ import static org.hamcrest.Matchers.not;
 import static org.junit.Assert.assertThat;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -15,12 +14,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.openbravo.base.weld.test.ParameterCdiTest;
-import org.openbravo.base.weld.test.ParameterCdiTestRule;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.openbravo.base.weld.test.WeldBaseTest;
 import org.openbravo.dal.core.SessionHandler;
 import org.openbravo.dal.service.OBDal;
@@ -28,27 +25,25 @@ import org.openbravo.model.ad.utility.Sequence;
 
 public class TransactionalSequenceUtilsTest extends WeldBaseTest {
 
-    public static final List<Boolean> PARAMS = Arrays.asList(false, true);
-
-    @Rule
-    public ParameterCdiTestRule<Boolean> parameterValuesRule = new ParameterCdiTestRule<Boolean>(PARAMS);
 
     private static final int WAIT_MS = 200;
-    private @ParameterCdiTest boolean commitTrx;
+    private boolean commitTrx;
     Sequence sequence;
 
-    @Before
+    @BeforeEach
     public void before() {
         sequence = SequenceTestUtils.createTransactionalSequence(TEST_CLIENT_ID, TEST_ORG_ID);
     }
 
-    @After
+    @AfterEach
     public void after() {
         SequenceTestUtils.deleteSequence(sequence);
     }
 
-    @Test
-    public void twoCallsWait() throws ExecutionException, InterruptedException {
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    public void twoCallsWait(boolean commitTrx) throws ExecutionException, InterruptedException {
+        this.commitTrx = commitTrx;
         List<SequenceValueGetter> threads = new ArrayList<>();
         threads.add(new SequenceValue().setThreadNo(1).commitTrx(commitTrx));
         threads.add(new SequenceValue().setThreadNo(2).waitBeforeStartMs(WAIT_MS + 100).commitTrx(commitTrx));
@@ -56,8 +51,10 @@ public class TransactionalSequenceUtilsTest extends WeldBaseTest {
         test(threads);
     }
 
-    @Test
-    public void twoCallsNoWait() throws ExecutionException, InterruptedException {
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    public void twoCallsNoWait(boolean commitTrx) throws ExecutionException, InterruptedException {
+        this.commitTrx = commitTrx;
         List<SequenceValueGetter> threads = new ArrayList<>();
         threads.add(new SequenceValue().setThreadNo(1).commitTrx(commitTrx));
         threads.add(new SequenceValue().setThreadNo(2).commitTrx(commitTrx));
@@ -65,8 +62,10 @@ public class TransactionalSequenceUtilsTest extends WeldBaseTest {
         test(threads);
     }
 
-    @Test
-    public void twoCallsMinimumWait() throws ExecutionException, InterruptedException {
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    public void twoCallsMinimumWait(boolean commitTrx) throws ExecutionException, InterruptedException {
+        this.commitTrx = commitTrx;
         List<SequenceValueGetter> threads = new ArrayList<>();
         threads.add(new SequenceValue().setThreadNo(1).commitTrx(commitTrx));
         threads.add(new SequenceValue().setThreadNo(2).waitBeforeStartMs(100).commitTrx(commitTrx));

@@ -25,9 +25,8 @@ import static org.junit.Assert.assertThat;
 import java.math.BigDecimal;
 
 import org.codehaus.jettison.json.JSONArray;
-import org.junit.After;
-import org.junit.Test;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import org.openbravo.dal.core.OBContext;
 import org.openbravo.dal.service.OBDal;
 import org.openbravo.materialmgmt.refinventory.BoxProcessor;
@@ -135,7 +134,6 @@ public class ReferencedInventoryBoxSeveralStorageDetailsTest extends ReferencedI
   }
 
   @AfterEach
-  @After
   public void cleanUpCreatedTestData() {
     OBDal.getInstance().rollbackAndClose();
   }
