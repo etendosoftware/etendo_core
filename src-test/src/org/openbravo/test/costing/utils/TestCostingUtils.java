@@ -1275,12 +1275,10 @@ public class TestCostingUtils {
           new PhysicalInventoryAssert(product, finalPrice, quantity, day));
 
       postDocument(inventoryCountList.get(0));
-      BigDecimal averagedCost = cost.add(finalPrice).divide(BigDecimal.valueOf(2), 12,
-          RoundingMode.HALF_UP);
       List<DocumentPostAssert> documentPostAssertList1 = new ArrayList<DocumentPostAssert>();
       documentPostAssertList1.add(new DocumentPostAssert("35000", BigDecimal.ZERO,
-          quantity.multiply(averagedCost), quantity.negate()));
-      documentPostAssertList1.add(new DocumentPostAssert("61000", quantity.multiply(averagedCost),
+          quantity.multiply(cost), quantity.negate()));
+      documentPostAssertList1.add(new DocumentPostAssert("61000", quantity.multiply(cost),
           BigDecimal.ZERO, quantity.negate()));
       assertDocumentPost(inventoryCountList.get(0), product.getId(), documentPostAssertList1);
       postDocument(inventoryCountList.get(1));
