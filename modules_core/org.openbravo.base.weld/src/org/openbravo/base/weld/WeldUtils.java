@@ -89,6 +89,7 @@ public class WeldUtils {
           } catch (IllegalStateException ise) {
             log.error("Could not obtain BeanManager via ServletContext, JNDI, or CDI.current(): {}",
                 ise.getMessage());
+            throw new OBException("BeanManager not available, aborting CDI initialization", ise);
           }
         }
       }
@@ -112,20 +113,14 @@ public class WeldUtils {
   @SuppressWarnings("unchecked")
   public static <T> T getInstanceFromStaticBeanManager(Class<T> type) {
     final BeanManager theBeanManager = getStaticInstanceBeanManager();
-    if (theBeanManager != null) {
-      final Set<Bean<?>> beans = theBeanManager.getBeans(type, ANY_LITERAL);
-      for (Bean<?> bean : beans) {
-        if (bean.getBeanClass() == type) {
-          return (T) theBeanManager.getReference(bean, type,
-              theBeanManager.createCreationalContext(bean));
-        }
+    final Set<Bean<?>> beans = theBeanManager.getBeans(type, ANY_LITERAL);
+    for (Bean<?> bean : beans) {
+      if (bean.getBeanClass() == type) {
+        return (T) theBeanManager.getReference(bean, type,
+            theBeanManager.createCreationalContext(bean));
       }
     }
-    try {
-      return type.getDeclaredConstructor().newInstance();
-    } catch (Exception e) {
-      throw new IllegalArgumentException("No bean found for type " + type, e);
-    }
+    throw new IllegalArgumentException("No bean found for type " + type);
   }
 
   @Inject
@@ -158,9 +153,6 @@ public class WeldUtils {
   @SuppressWarnings("unchecked")
   public static <T> List<T> getInstances(Class<T> type) {
     final BeanManager beanManager = WeldUtils.getStaticInstanceBeanManager();
-    if (beanManager == null) {
-      return new ArrayList<>();
-    }
     final Set<Bean<?>> beans = beanManager.getBeans(type, ANY_LITERAL);
 
     final List<T> instances = new ArrayList<>();
