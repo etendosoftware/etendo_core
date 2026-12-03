@@ -1,10 +1,12 @@
 package org.openbravo.dal.service;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.Dependent;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -561,6 +563,39 @@ public class Restrictions {
     return path;
   }
 
+  // String representations follow the format of the Hibernate 5 criterion classes
+  private static String operator(Enum<?> type) {
+    switch (type.name()) {
+      case "EQ":
+        return "=";
+      case "NE":
+        return "<>";
+      case "GT":
+        return ">";
+      case "GE":
+        return ">=";
+      case "LT":
+        return "<";
+      case "LE":
+        return "<=";
+      case "LIKE":
+        return " like ";
+      default:
+        return " " + type.name().toLowerCase() + " ";
+    }
+  }
+
+  private static String joinValues(Object[] values) {
+    return values == null ? ""
+        : Arrays.stream(values).map(String::valueOf).collect(Collectors.joining(", "));
+  }
+
+  private static String junction(List<Restriction> restrictions, String operator) {
+    return restrictions.stream()
+        .map(String::valueOf)
+        .collect(Collectors.joining(" " + operator + " ", "(", ")"));
+  }
+
   // Restriction type enum
   enum RestrictionType {
     EQ, NE, GT, GE, LT, LE, LIKE
@@ -607,6 +642,14 @@ public class Restrictions {
           throw new IllegalStateException("Unknown restriction type: " + type);
       }
     }
+
+    @Override
+    public String toString() {
+      if (value == null && (type == RestrictionType.EQ || type == RestrictionType.NE)) {
+        return propertyName + (type == RestrictionType.EQ ? " is null" : " is not null");
+      }
+      return propertyName + operator(type) + value;
+    }
   }
 
   // IN restriction implementation
@@ -625,6 +668,11 @@ public class Restrictions {
       Path path = getPath(root, propertyName);
       return path.in(values);
     }
+
+    @Override
+    public String toString() {
+      return propertyName + " in (" + joinValues(values) + ")";
+    }
   }
 
   // NULL restriction implementation
@@ -642,6 +690,11 @@ public class Restrictions {
     public <T> Predicate toPredicate(CriteriaBuilder cb, Root<T> root) {
       Path path = getPath(root, propertyName);
       return isNull ? cb.isNull(path) : cb.isNotNull(path);
+    }
+
+    @Override
+    public String toString() {
+      return propertyName + (isNull ? " is null" : " is not null");
     }
   }
 
@@ -662,6 +715,11 @@ public class Restrictions {
     public <T> Predicate toPredicate(CriteriaBuilder cb, Root<T> root) {
       Path path = getPath(root, propertyName);
       return cb.between(path, (Comparable) low, (Comparable) high);
+    }
+
+    @Override
+    public String toString() {
+      return propertyName + " between " + low + " and " + high;
     }
   }
 
@@ -690,6 +748,11 @@ public class Restrictions {
         return cb.or(leftPredicate, rightPredicate);
       }
     }
+
+    @Override
+    public String toString() {
+      return lhs + " " + type.name().toLowerCase() + " " + rhs;
+    }
   }
 
   // Multi logical restriction (AND/OR for multiple restrictions)
@@ -715,6 +778,11 @@ public class Restrictions {
         return cb.or(predicates);
       }
     }
+
+    @Override
+    public String toString() {
+      return junction(Arrays.asList(restrictions), type.name().toLowerCase());
+    }
   }
 
   // NOT restriction implementation
@@ -729,6 +797,11 @@ public class Restrictions {
     public <T> Predicate toPredicate(CriteriaBuilder cb, Root<T> root) {
       return cb.not(restriction.toPredicate(cb, root));
     }
+
+    @Override
+    public String toString() {
+      return "not " + restriction;
+    }
   }
 
   // Always true restriction (for empty conjunctions)
@@ -737,6 +810,11 @@ public class Restrictions {
     public <T> Predicate toPredicate(CriteriaBuilder cb, Root<T> root) {
       return cb.conjunction();
     }
+
+    @Override
+    public String toString() {
+      return "1=1";
+    }
   }
 
   // Always false restriction (for empty disjunctions)
@@ -744,6 +822,11 @@ public class Restrictions {
     @Override
     public <T> Predicate toPredicate(CriteriaBuilder cb, Root<T> root) {
       return cb.disjunction();
+    }
+
+    @Override
+    public String toString() {
+      return "1=0";
     }
   }
 
@@ -762,6 +845,11 @@ public class Restrictions {
     public <T> Predicate toPredicate(CriteriaBuilder cb, Root<T> root) {
       Path path = getPath(root, propertyName);
       return cb.like(cb.lower(path), value.toLowerCase());
+    }
+
+    @Override
+    public String toString() {
+      return propertyName + " ilike " + value;
     }
   }
 
@@ -800,6 +888,11 @@ public class Restrictions {
           throw new IllegalStateException("Unknown comparison type: " + type);
       }
     }
+
+    @Override
+    public String toString() {
+      return propertyName + operator(type) + otherPropertyName;
+    }
   }
 
   // Collection size restriction
@@ -836,6 +929,11 @@ public class Restrictions {
           throw new IllegalStateException("Unknown comparison type: " + type);
       }
     }
+
+    @Override
+    public String toString() {
+      return propertyName + ".size" + operator(type) + size;
+    }
   }
 
   // ID restriction
@@ -851,6 +949,11 @@ public class Restrictions {
     public <T> Predicate toPredicate(CriteriaBuilder cb, Root<T> root) {
       Path idPath = root.get("id");
       return cb.equal(idPath, value);
+    }
+
+    @Override
+    public String toString() {
+      return "id = " + value;
     }
   }
 
@@ -879,6 +982,11 @@ public class Restrictions {
 
       return cb.and(predicates);
     }
+
+    @Override
+    public String toString() {
+      return junction(restrictions, "and");
+    }
   }
 
   // Disjunction class for dynamic OR building
@@ -905,6 +1013,11 @@ public class Restrictions {
       }
 
       return cb.or(predicates);
+    }
+
+    @Override
+    public String toString() {
+      return junction(restrictions, "or");
     }
   }
 
@@ -940,6 +1053,11 @@ public class Restrictions {
         return cb.isTrue(hcb.sql(processedSql, Boolean.class));
       }
       throw new OBException("sqlRestriction requires HibernateCriteriaBuilder");
+    }
+
+    @Override
+    public String toString() {
+      return sql;
     }
   }
 
