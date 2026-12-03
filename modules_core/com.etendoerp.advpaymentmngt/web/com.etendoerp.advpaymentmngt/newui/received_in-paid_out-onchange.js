@@ -13,21 +13,6 @@ OB.EAPM.OnChangeFunctions = OB.EAPM.OnChangeFunctions || {};
 
 // Etendo Payment Execution (60F1E2DEB1B544908CDD4CF99ACA80EB)
 (() => {
-OB.EAPM.OnChangeFunctions.ReceivedInPaidOutOnChange = (item, view, form, grid) => {
-  const RECEIVED_IN = "Received In";
-  const PAID_OUT = "Paid Out";
-
-  const itemName = item.name;
-  const itemValue = item.getValue();
-
-  if (itemName === RECEIVED_IN) {
-    form.getItem(PAID_OUT).setValue(!itemValue);
-  }
-
-  if (itemName === PAID_OUT) {
-    form.getItem(RECEIVED_IN).setValue(!itemValue);
-  }
-};
 // @module-scope
 const EAPM_POPUP_ACTION = "EAPM_Popup";
 const SECOND_HANDLER = "com.etendoerp.advpaymentmngt.actionHandler.PaymentExecutionProcessActionHandler";
@@ -68,6 +53,19 @@ OB.Utilities.Action.set(EAPM_POPUP_ACTION, async (actionData) => {
     (rpcResponse, data) => handleExecutionResponse(data)
   );
 });
+OB.EAPM.OnChangeFunctions.ReceivedInPaidOutOnChange = (item, view, form, grid) => {
+  const RECEIVED_IN = "Received In";
+  const PAID_OUT = "Paid Out";
 
-return {};
+  const itemName = item.name;
+  const itemValue = item.getValue();
+
+  if (itemName === RECEIVED_IN) {
+    form.getItem(PAID_OUT).setValue(!itemValue);
+  }
+
+  if (itemName === PAID_OUT) {
+    form.getItem(RECEIVED_IN).setValue(!itemValue);
+  }
+};
 })();

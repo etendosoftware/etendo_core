@@ -15,18 +15,6 @@ OB.NewUI.parameters.D18581DE288A4E3891A8F047355D1CE5 = OB.NewUI.parameters.D1858
 
 // RFC/RTV HQL Pick and Edit Lines (A2C19D0EF6594D14A64BC62E99A89CC3)
 (() => {
-OB.NewUI.parameters["0AC32C93E78E47FBA10B62CB1AE72303"].onGridLoad = (grid, view, parameters) => {
-  grid.setColumnValidator('returned', orderQtyValidate);
-  grid.setColumnValidator('returnedUOM', returnedUomValidate);
-  grid.onSelectionToggle((record, state) => {
-    orderSelectionChange(grid, view, record, state);
-  });
-};
-OB.NewUI.parameters.D18581DE288A4E3891A8F047355D1CE5.onGridLoad = (grid, view, parameters) => {
-  grid.onSelectionToggle((record, state) => {
-    orderSelectionChange(grid, view, record, state);
-  });
-};
 const UOM_MANAGEMENT = 'UomManagement';
 const RETURNABLE_HANDLER =
   'org.openbravo.common.actionhandler.ServiceReturnableActionHandler';
@@ -169,10 +157,16 @@ const orderSelectionChange = (grid, view, record, state) => {
     }
   );
 };
-
-return {
-  returnedUomValidate,
-  orderQtyValidate,
-  orderSelectionChange
+OB.NewUI.parameters["0AC32C93E78E47FBA10B62CB1AE72303"].onGridLoad = (grid, view, parameters) => {
+  grid.setColumnValidator('returned', orderQtyValidate);
+  grid.setColumnValidator('returnedUOM', returnedUomValidate);
+  grid.onSelectionToggle((record, state) => {
+    orderSelectionChange(grid, view, record, state);
+  });
+};
+OB.NewUI.parameters.D18581DE288A4E3891A8F047355D1CE5.onGridLoad = (grid, view, parameters) => {
+  grid.onSelectionToggle((record, state) => {
+    orderSelectionChange(grid, view, record, state);
+  });
 };
 })();

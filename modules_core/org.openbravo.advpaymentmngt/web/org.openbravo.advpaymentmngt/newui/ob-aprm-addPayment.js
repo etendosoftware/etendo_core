@@ -13,355 +13,6 @@ OB.APRM.AddPayment = OB.APRM.AddPayment || {};
 
 // Add Payment (9BED7889E1034FE68BD85D5D16857320)
 (() => {
-OB.APRM.AddPayment.onLoad = async (process, view) => {
-  const form = view.theForm;
-  const payment = form.getItem('fin_payment_id').getValue();
-  const issotrx = form.getItem('issotrx').getValue();
-  const trxtype = AP.trxtype(form);
-
-  form._mcShownPrev = false;
-  form._mcSyncedOnce = false;
-
-  const caller = view.callerField;
-  const parentRecord =
-    caller && caller.view && caller.view.callerField && caller.view.callerField.record
-      ? caller.view.callerField.record
-      : null;
-  if (
-    parentRecord &&
-    typeof parentRecord.affinity !== 'undefined' &&
-    typeof parentRecord.matchingType !== 'undefined'
-  ) {
-    view.theForm.addField({ name: 'bankStatementLineId', value: parentRecord.id });
-    view.theForm.hideItem('bankStatementLineId');
-  }
-
-  AP.paymentMethodMulticurrency(view, form, !payment);
-  AP.reloadLabels(form);
-
-  AP.grid(form, 'glitem').fetchData();
-  AP.grid(form, 'credit_to_use').fetchData();
-
-  form.isCreditAllowed =
-    form.getItem('received_from').getValue() !== undefined &&
-    form.getItem('received_from').getValue() !== null;
-  AP.checkSingleActionAvailable(form);
-
-  const overpaymentAction = form.getItem('overpayment_action');
-  const map = overpaymentAction.getValueMap() || [];
-  const original = {};
-  for (const opt of map) {
-    // A list option's value is its search key (CR, RE); its id is the record id.
-    original[opt.value || opt.id] = opt.label;
-  }
-  form._overpaymentOriginalValueMap = original;
-
-  if (issotrx) {
-    form.focusInItem('reference_no');
-  }
-};
-OB.APRM.AddPayment.onProcess = async (process, view) => {
-  const form = view.theForm;
-  const orderInvoiceGrid = AP.grid(form, 'order_invoice');
-  const glitemGrid = AP.grid(form, 'glitem');
-  const receivedFrom = form.getItem('received_from').getValue();
-  const currencyId = form.getItem('c_currency_id').getValue();
-  const issotrx = form.getItem('issotrx').getValue();
-  const finFinancialAccount = form.getItem('fin_financial_account_id').getValue();
-  const amountInvOrds = bd(form.getItem('amount_inv_ords').getValue() || 0);
-  const amountGLItem = bd(form.getItem('amount_gl_items').getValue() || 0);
-  const total = bd(form.getItem('total').getValue() || 0);
-  const actualPayment = bd(form.getItem('actual_payment').getValue() || 0);
-  const overpaymentField = form.getItem('overpayment_action');
-  const overpaymentAction = overpaymentField.getValue();
-  const creditTotalItem = bd(form.getItem('used_credit').getValue() || 0);
-  const document = AP.trxtype(form);
-  const selectedRecords = orderInvoiceGrid.getSelectedRecords();
-  const writeOffLimitPreference = OB.PropertyStore.get('WriteOffLimitPreference', view.windowId);
-
-  let totalWriteOffAmount = ZERO();
-  let totalOustandingAmount = ZERO();
-
-  for (const rec of selectedRecords) {
-    totalOustandingAmount = totalOustandingAmount.add(bd(rec.outstandingAmount));
-  }
-
-  const ordInvRows = (orderInvoiceGrid.data && orderInvoiceGrid.data.localData) ? orderInvoiceGrid.data.localData : [];
-  for (let i = 0; i < ordInvRows.length; i++) {
-    const editValues = orderInvoiceGrid.getEditValues(i);
-    let writeoff = editValues ? editValues.writeoff : undefined;
-    if (writeoff === null || writeoff === undefined) {
-      writeoff = orderInvoiceGrid.getRecord(i).writeoff;
-    }
-    if (writeoff) {
-      const writeOffLineAmount = bd(orderInvoiceGrid.getRecord(i).outstandingAmount || 0)
-        .subtract(bd(orderInvoiceGrid.getEditedRecord(i).amount || 0));
-      totalWriteOffAmount = totalWriteOffAmount.add(writeOffLineAmount);
-    }
-  }
-
-  const fail = (label, title, text) => {
-    view.messageBar.setMessage(isc.OBMessageBar.TYPE_ERROR, title || null, text || OB.I18N.getLabel(label));
-    return { severity: 'error', text: text || OB.I18N.getLabel(label) };
-  };
-
-  if (overpaymentAction && receivedFrom === null) {
-    return fail('APRM_CreditWithoutBPartner');
-  }
-  if (total.compareTo(ZERO()) < 0 && creditTotalItem.signum() !== 0) {
-    return fail('APRM_CreditWithNegativeAmt');
-  }
-  if (
-    actualPayment.compareTo(total.subtract(creditTotalItem)) > 0 &&
-    totalOustandingAmount.compareTo(amountInvOrds.add(totalWriteOffAmount)) > 0
-  ) {
-    return fail('APRM_JSNOTALLAMOUTALLOCATED');
-  }
-  if (total.compareTo(actualPayment.add(creditTotalItem)) > 0) {
-    return fail('APRM_JSMOREAMOUTALLOCATED');
-  }
-  if (
-    creditTotalItem.compareTo(ZERO()) !== 0 &&
-    total.compareTo(creditTotalItem) < 0 &&
-    overpaymentField.isVisible && overpaymentField.isVisible() && overpaymentAction === 'CR'
-  ) {
-    return fail('APRM_MORECREDITAMOUNT');
-  }
-  if (
-    document !== null && document !== '' &&
-    (actualPayment.compareTo(ZERO()) === 0 || totalOustandingAmount.compareTo(ZERO()) === 0) &&
-    amountGLItem.compareTo(ZERO()) === 0 &&
-    view.parentWindow && view.parentWindow.windowId &&
-    !overpaymentAction
-  ) {
-    return fail('APRM_ZEROAMOUNTPAYMENTTRANSACTION');
-  }
-
-  const glRows = (glitemGrid.data && glitemGrid.data.allRows) ? glitemGrid.data.allRows : [];
-  for (let i = 0; i < glRows.length; i++) {
-    const receivedInAmt = bd(glitemGrid.getEditedCell(i, 'received_in') || 0);
-    const paidOutAmt = bd(glitemGrid.getEditedCell(i, 'paid_out') || 0);
-    if (receivedInAmt.signum() === 0 && paidOutAmt.signum() === 0) {
-      return fail('APRM_GLITEMSDIFFERENTZERO');
-    }
-  }
-
-  const response = await callAction('org.openbravo.advpaymentmngt.actionHandler.AddPaymentOnProcessActionHandler', {
-    issotrx,
-    receivedFrom,
-    currencyId,
-    usesCredit: creditTotalItem.compareTo(ZERO()) !== 0,
-    generatesCredit: overpaymentField.isVisible && overpaymentField.isVisible() && overpaymentAction === 'CR',
-    selectedRecords,
-    finFinancialAccount
-  });
-  const data = response && response.data ? response.data : {};
-
-  if (data.message && data.message.severity === 'error') {
-    return fail(null, data.message.title, data.message.text);
-  }
-  if (writeOffLimitPreference === 'Y' && num(totalWriteOffAmount.toString()) > num(data.writeofflimit)) {
-    return fail('APRM_NotAllowWriteOff');
-  }
-
-  // All validations passed (client-side + the server pre-submit round-trip).
-  // The grid parameters are Window-Reference, so the platform submits the
-  // selection itself; returning undefined lets it proceed (do not call
-  // view.executeProcess here, which would double-submit).
-  return undefined;
-};
-OB.APRM.AddPayment.documentOnChange = (item, view, form, grid) => {
-  const document = AP.trxtype(form);
-  const issotrx = form.getItem('issotrx');
-  if (document === 'RCIN') {
-    issotrx.setValue(true);
-  } else {
-    issotrx.setValue(false);
-  }
-  form.getItem('fin_paymentmethod_id').setValue(null);
-  form.getItem('received_from').setValue(null);
-  if (!view.parentWindow) {
-    form.getItem('fin_financial_account_id').setValue(null);
-  }
-  AP.reloadLabels(form);
-  AP.recalcDisplayLogicOrReadOnlyLogic(form, view, ['credit_to_use_display_logic', 'actual_payment_readonly_logic']);
-  if (document !== '') {
-    AP.refetchOrderInvoiceGrid(form);
-    OB.RemoteCallManager.call(
-      'org.openbravo.advpaymentmngt.actionHandler.AddPaymentDocumentNoActionHandler',
-      { organization: form.getItem('ad_org_id').getValue(), issotrx: issotrx.getValue() },
-      {},
-      (response, data) => {
-        if (!data || data.payment_documentno === null || data.payment_documentno === undefined) {
-          return;
-        }
-        form.getItem('payment_documentno').setValue(data.payment_documentno);
-      }
-    );
-  }
-};
-OB.APRM.AddPayment.organizationOnChange = (item, view, form, grid) => {
-  const organization = form.getItem('ad_org_id') ? form.getItem('ad_org_id').getValue() : '';
-  form.getItem('fin_paymentmethod_id').setValue(null);
-  form.getItem('received_from').setValue(null);
-  form.getItem('fin_financial_account_id').setValue(null);
-  if (organization !== '') {
-    OB.RemoteCallManager.call(
-      'org.openbravo.advpaymentmngt.actionHandler.AddPaymentOrganizationActionHandler',
-      { organization },
-      {},
-      (response, data) => {
-        if (!data || data.currency === null || data.currency === undefined) {
-          return;
-        }
-        form.getItem('c_currency_id').setValueFromRecord({ id: data.currency, _identifier: data.currencyIdIdentifier });
-        AP.refetchOrderInvoiceGrid(form);
-      }
-    );
-  }
-};
-OB.APRM.AddPayment.currencyOnChange = (item, view, form, grid) => {
-  const trxtype = AP.trxtype(form);
-  if (trxtype !== '') {
-    AP.paymentMethodMulticurrency(view, form, true);
-    AP.refetchOrderInvoiceGrid(form);
-  }
-};
-OB.APRM.AddPayment.receivedFromOnChange = (item, view, form, grid) => {
-  const trxtype = AP.trxtype(form);
-  const receivedFrom = form.getItem('received_from').getValue();
-  const isSOTrx = form.getItem('issotrx').getValue();
-  const financialAccount = form.getItem('fin_financial_account_id').getValue();
-  const creditToUseGrid = form.getItem('credit_to_use');
-  const creditGrid = creditToUseGrid && creditToUseGrid.canvas ? creditToUseGrid.canvas.viewGrid : null;
-
-  if (creditGrid && creditGrid.getSelectedRecords().length > 0) {
-    creditGrid.deselectAllRecords();
-  }
-  AP.recalcDisplayLogicOrReadOnlyLogic(form, view, ['credit_to_use_display_logic']);
-
-  if (trxtype !== '') {
-    OB.RemoteCallManager.call(
-      'org.openbravo.advpaymentmngt.actionHandler.ReceivedFromPaymentMethodActionHandler',
-      { receivedFrom, isSOTrx, financialAccount },
-      {},
-      (response, data) => {
-        if (!data || data.paymentMethodId === null || data.paymentMethodId === undefined) {
-          return;
-        }
-        if (data.paymentMethodId !== '') {
-          const paymentMethodItem = form.getItem('fin_paymentmethod_id');
-          paymentMethodItem.setValueFromRecord({ id: data.paymentMethodId, _identifier: data.paymentMethodName });
-          AP.paymentMethodMulticurrency(view, form, true);
-          AP.checkSingleActionAvailable(form);
-          AP.refetchOrderInvoiceGrid(form);
-          AP.recalcDisplayLogicOrReadOnlyLogic(form, view, ['c_currency_id_readonly_logic']);
-        }
-      }
-    );
-    AP.refetchOrderInvoiceGrid(form);
-  }
-};
-OB.APRM.AddPayment.paymentMethodOnChange = (item, view, form, grid) => {
-  AP.paymentMethodMulticurrency(view, form, true);
-  AP.checkSingleActionAvailable(form);
-  const trxtype = AP.trxtype(form);
-  if (trxtype !== '') {
-    AP.refetchOrderInvoiceGrid(form);
-  }
-  AP.recalcDisplayLogicOrReadOnlyLogic(form, view, ['c_currency_id_readonly_logic']);
-};
-OB.APRM.AddPayment.actualPaymentOnChange = (item, view, form, grid) => {
-  form._mcActualTouched = true;
-  const issotrx = form.getItem('issotrx').getValue();
-  if (issotrx) {
-    AP.distributeAmount(view, form, true);
-    AP.updateConvertedAmount(view, form, false);
-  }
-  if (form._pendingRecalcRateFromBSL) {
-    const act = bd(form.getItem('actual_payment').getValue() || 0);
-    if (act.compareTo(ZERO()) > 0) {
-      form._bslApplying = true;
-      AP.updateConvertedAmount(null, form, true);
-      form._bslApplying = false;
-      form._pendingRecalcRateFromBSL = false;
-    }
-  }
-  AP.applyBankAmountToConverted(form);
-};
-OB.APRM.AddPayment.convertedAmountOnChange = (item, view, form, grid) => {
-  AP.updateConvertedAmount(view, form, true);
-};
-OB.APRM.AddPayment.paymentDateOnChange = (item, view, form, grid) => {
-  AP.paymentMethodMulticurrency(view, form, true);
-};
-OB.APRM.AddPayment.financialAccountOnChange = (item, view, form, grid) => {
-  AP.paymentMethodMulticurrency(view, form, true);
-  AP.checkSingleActionAvailable(form);
-  AP.recalcDisplayLogicOrReadOnlyLogic(form, view, ['c_currency_id_readonly_logic']);
-};
-OB.APRM.AddPayment.conversionRateOnChange = (item, view, form, grid) => {
-  if (form._bslApplying) return;
-  AP.updateConvertedAmount(view, form, false);
-};
-OB.APRM.AddPayment.transactionTypeOnChangeFunction = (item, view, form, grid) => {
-  if (item.getValue() === item.oldSelectedValue) {
-    return;
-  }
-  item.oldSelectedValue = item.getValue();
-  AP.refetchOrderInvoiceGrid(form);
-};
-OB.APRM.AddPayment.orderInvoiceOnLoadGrid = (grid, view, parameters) => {
-  AP.registerGridHooks(grid, 'order_invoice', view);
-  const form = view.theForm;
-  const issotrx = form.getItem('issotrx').getValue();
-  const payment = form.getItem('fin_payment_id').getValue();
-  // Defer the settling work: at firing time the controller still holds the pre-fetch
-  // rows (rowCount=0 phantom) and the selection is not yet committed. Re-read rows AND
-  // selection INSIDE the deferral, once the delivered rows + pre-selection have landed.
-  // This mirrors classic ordInvDataArrived, which reads getSelectedRecords() after
-  // dataArrived (and defers distributeAmount via isc.Timer.setTimeout).
-  AP.afterGridSettle(grid, 'order_invoice', () => {
-    const selected = grid.getSelectedRecords ? grid.getSelectedRecords() : [];
-    if (selected.length > 0) {
-      AP.seedPreselectedOrderInvoice(form, grid, selected);
-    } else if (issotrx || !payment) {
-      AP.distributeAmount(view, form, false);
-    } else {
-      AP.updateInvOrderTotal(form, grid);
-    }
-    AP.updateActualExpected(form, view);
-  });
-};
-OB.APRM.AddPayment.glitemsOnLoadGrid = (grid, view, parameters) => {
-  AP.registerGridHooks(grid, 'glitem', view);
-  const form = view.theForm;
-  AP.afterGridSettle(grid, 'glitem', () => {
-    AP.updateGLItemsTotal(form, null, 0, false);
-    AP.updateActualExpected(form, view);
-  });
-};
-OB.APRM.AddPayment.creditOnLoadGrid = (grid, view, parameters) => {
-  AP.registerGridHooks(grid, 'credit_to_use', view);
-  const form = view.theForm;
-  // Defer, then seed any backend pre-selected credit row's editable paymentAmount
-  // (classic creditOnLoadGrid does not seed; selectionChangedCredit does, but never
-  // fires for rows delivered already selected by the datasource → new-#8).
-  AP.afterGridSettle(grid, 'credit_to_use', () => {
-    const selected = grid.getSelectedRecords ? grid.getSelectedRecords() : [];
-    AP.seedPreselectedCredit(form, grid, selected);
-    AP.updateCreditTotal(form);
-    AP.updateActualExpected(form, view);
-  });
-};
-OB.APRM.AddPayment.glItemTotalAmountOnChange = (item, view, form, grid) => {
-  AP.updateActualExpected(form, view);
-  AP.updateTotal(form);
-};
-OB.APRM.AddPayment.orderInvoiceTotalAmountOnChange = (item, view, form, grid) => {
-  AP.updateActualExpected(form, view);
-  AP.updateTotal(form);
-};
 const ZERO = () => BigDecimal.prototype.ZERO;
 const bd = (v) => new BigDecimal(String(v === undefined || v === null || v === '' ? 0 : v));
 const isNum = (v) => v !== null && v !== undefined && v !== '' && !Number.isNaN(Number(v));
@@ -1101,6 +752,353 @@ AP.registerGridHooks = (grid, paramName, view) => {
 
 OB.APRM = OB.APRM || {};
 OB.APRM.AddPayment = AP;
+OB.APRM.AddPayment.onLoad = async (process, view) => {
+  const form = view.theForm;
+  const payment = form.getItem('fin_payment_id').getValue();
+  const issotrx = form.getItem('issotrx').getValue();
+  const trxtype = AP.trxtype(form);
 
-return { AP, bd, num, isNum, ZERO, GRID_SETTLE_ID, GRID_SETTLE_DELAY };
+  form._mcShownPrev = false;
+  form._mcSyncedOnce = false;
+
+  const caller = view.callerField;
+  const parentRecord =
+    caller && caller.view && caller.view.callerField && caller.view.callerField.record
+      ? caller.view.callerField.record
+      : null;
+  if (
+    parentRecord &&
+    typeof parentRecord.affinity !== 'undefined' &&
+    typeof parentRecord.matchingType !== 'undefined'
+  ) {
+    view.theForm.addField({ name: 'bankStatementLineId', value: parentRecord.id });
+    view.theForm.hideItem('bankStatementLineId');
+  }
+
+  AP.paymentMethodMulticurrency(view, form, !payment);
+  AP.reloadLabels(form);
+
+  AP.grid(form, 'glitem').fetchData();
+  AP.grid(form, 'credit_to_use').fetchData();
+
+  form.isCreditAllowed =
+    form.getItem('received_from').getValue() !== undefined &&
+    form.getItem('received_from').getValue() !== null;
+  AP.checkSingleActionAvailable(form);
+
+  const overpaymentAction = form.getItem('overpayment_action');
+  const map = overpaymentAction.getValueMap() || [];
+  const original = {};
+  for (const opt of map) {
+    // A list option's value is its search key (CR, RE); its id is the record id.
+    original[opt.value || opt.id] = opt.label;
+  }
+  form._overpaymentOriginalValueMap = original;
+
+  if (issotrx) {
+    form.focusInItem('reference_no');
+  }
+};
+OB.APRM.AddPayment.onProcess = async (process, view) => {
+  const form = view.theForm;
+  const orderInvoiceGrid = AP.grid(form, 'order_invoice');
+  const glitemGrid = AP.grid(form, 'glitem');
+  const receivedFrom = form.getItem('received_from').getValue();
+  const currencyId = form.getItem('c_currency_id').getValue();
+  const issotrx = form.getItem('issotrx').getValue();
+  const finFinancialAccount = form.getItem('fin_financial_account_id').getValue();
+  const amountInvOrds = bd(form.getItem('amount_inv_ords').getValue() || 0);
+  const amountGLItem = bd(form.getItem('amount_gl_items').getValue() || 0);
+  const total = bd(form.getItem('total').getValue() || 0);
+  const actualPayment = bd(form.getItem('actual_payment').getValue() || 0);
+  const overpaymentField = form.getItem('overpayment_action');
+  const overpaymentAction = overpaymentField.getValue();
+  const creditTotalItem = bd(form.getItem('used_credit').getValue() || 0);
+  const document = AP.trxtype(form);
+  const selectedRecords = orderInvoiceGrid.getSelectedRecords();
+  const writeOffLimitPreference = OB.PropertyStore.get('WriteOffLimitPreference', view.windowId);
+
+  let totalWriteOffAmount = ZERO();
+  let totalOustandingAmount = ZERO();
+
+  for (const rec of selectedRecords) {
+    totalOustandingAmount = totalOustandingAmount.add(bd(rec.outstandingAmount));
+  }
+
+  const ordInvRows = (orderInvoiceGrid.data && orderInvoiceGrid.data.localData) ? orderInvoiceGrid.data.localData : [];
+  for (let i = 0; i < ordInvRows.length; i++) {
+    const editValues = orderInvoiceGrid.getEditValues(i);
+    let writeoff = editValues ? editValues.writeoff : undefined;
+    if (writeoff === null || writeoff === undefined) {
+      writeoff = orderInvoiceGrid.getRecord(i).writeoff;
+    }
+    if (writeoff) {
+      const writeOffLineAmount = bd(orderInvoiceGrid.getRecord(i).outstandingAmount || 0)
+        .subtract(bd(orderInvoiceGrid.getEditedRecord(i).amount || 0));
+      totalWriteOffAmount = totalWriteOffAmount.add(writeOffLineAmount);
+    }
+  }
+
+  const fail = (label, title, text) => {
+    view.messageBar.setMessage(isc.OBMessageBar.TYPE_ERROR, title || null, text || OB.I18N.getLabel(label));
+    return { severity: 'error', text: text || OB.I18N.getLabel(label) };
+  };
+
+  if (overpaymentAction && receivedFrom === null) {
+    return fail('APRM_CreditWithoutBPartner');
+  }
+  if (total.compareTo(ZERO()) < 0 && creditTotalItem.signum() !== 0) {
+    return fail('APRM_CreditWithNegativeAmt');
+  }
+  if (
+    actualPayment.compareTo(total.subtract(creditTotalItem)) > 0 &&
+    totalOustandingAmount.compareTo(amountInvOrds.add(totalWriteOffAmount)) > 0
+  ) {
+    return fail('APRM_JSNOTALLAMOUTALLOCATED');
+  }
+  if (total.compareTo(actualPayment.add(creditTotalItem)) > 0) {
+    return fail('APRM_JSMOREAMOUTALLOCATED');
+  }
+  if (
+    creditTotalItem.compareTo(ZERO()) !== 0 &&
+    total.compareTo(creditTotalItem) < 0 &&
+    overpaymentField.isVisible && overpaymentField.isVisible() && overpaymentAction === 'CR'
+  ) {
+    return fail('APRM_MORECREDITAMOUNT');
+  }
+  if (
+    document !== null && document !== '' &&
+    (actualPayment.compareTo(ZERO()) === 0 || totalOustandingAmount.compareTo(ZERO()) === 0) &&
+    amountGLItem.compareTo(ZERO()) === 0 &&
+    view.parentWindow && view.parentWindow.windowId &&
+    !overpaymentAction
+  ) {
+    return fail('APRM_ZEROAMOUNTPAYMENTTRANSACTION');
+  }
+
+  const glRows = (glitemGrid.data && glitemGrid.data.allRows) ? glitemGrid.data.allRows : [];
+  for (let i = 0; i < glRows.length; i++) {
+    const receivedInAmt = bd(glitemGrid.getEditedCell(i, 'received_in') || 0);
+    const paidOutAmt = bd(glitemGrid.getEditedCell(i, 'paid_out') || 0);
+    if (receivedInAmt.signum() === 0 && paidOutAmt.signum() === 0) {
+      return fail('APRM_GLITEMSDIFFERENTZERO');
+    }
+  }
+
+  const response = await callAction('org.openbravo.advpaymentmngt.actionHandler.AddPaymentOnProcessActionHandler', {
+    issotrx,
+    receivedFrom,
+    currencyId,
+    usesCredit: creditTotalItem.compareTo(ZERO()) !== 0,
+    generatesCredit: overpaymentField.isVisible && overpaymentField.isVisible() && overpaymentAction === 'CR',
+    selectedRecords,
+    finFinancialAccount
+  });
+  const data = response && response.data ? response.data : {};
+
+  if (data.message && data.message.severity === 'error') {
+    return fail(null, data.message.title, data.message.text);
+  }
+  if (writeOffLimitPreference === 'Y' && num(totalWriteOffAmount.toString()) > num(data.writeofflimit)) {
+    return fail('APRM_NotAllowWriteOff');
+  }
+
+  // All validations passed (client-side + the server pre-submit round-trip).
+  // The grid parameters are Window-Reference, so the platform submits the
+  // selection itself; returning undefined lets it proceed (do not call
+  // view.executeProcess here, which would double-submit).
+  return undefined;
+};
+OB.APRM.AddPayment.documentOnChange = (item, view, form, grid) => {
+  const document = AP.trxtype(form);
+  const issotrx = form.getItem('issotrx');
+  if (document === 'RCIN') {
+    issotrx.setValue(true);
+  } else {
+    issotrx.setValue(false);
+  }
+  form.getItem('fin_paymentmethod_id').setValue(null);
+  form.getItem('received_from').setValue(null);
+  if (!view.parentWindow) {
+    form.getItem('fin_financial_account_id').setValue(null);
+  }
+  AP.reloadLabels(form);
+  AP.recalcDisplayLogicOrReadOnlyLogic(form, view, ['credit_to_use_display_logic', 'actual_payment_readonly_logic']);
+  if (document !== '') {
+    AP.refetchOrderInvoiceGrid(form);
+    OB.RemoteCallManager.call(
+      'org.openbravo.advpaymentmngt.actionHandler.AddPaymentDocumentNoActionHandler',
+      { organization: form.getItem('ad_org_id').getValue(), issotrx: issotrx.getValue() },
+      {},
+      (response, data) => {
+        if (!data || data.payment_documentno === null || data.payment_documentno === undefined) {
+          return;
+        }
+        form.getItem('payment_documentno').setValue(data.payment_documentno);
+      }
+    );
+  }
+};
+OB.APRM.AddPayment.organizationOnChange = (item, view, form, grid) => {
+  const organization = form.getItem('ad_org_id') ? form.getItem('ad_org_id').getValue() : '';
+  form.getItem('fin_paymentmethod_id').setValue(null);
+  form.getItem('received_from').setValue(null);
+  form.getItem('fin_financial_account_id').setValue(null);
+  if (organization !== '') {
+    OB.RemoteCallManager.call(
+      'org.openbravo.advpaymentmngt.actionHandler.AddPaymentOrganizationActionHandler',
+      { organization },
+      {},
+      (response, data) => {
+        if (!data || data.currency === null || data.currency === undefined) {
+          return;
+        }
+        form.getItem('c_currency_id').setValueFromRecord({ id: data.currency, _identifier: data.currencyIdIdentifier });
+        AP.refetchOrderInvoiceGrid(form);
+      }
+    );
+  }
+};
+OB.APRM.AddPayment.currencyOnChange = (item, view, form, grid) => {
+  const trxtype = AP.trxtype(form);
+  if (trxtype !== '') {
+    AP.paymentMethodMulticurrency(view, form, true);
+    AP.refetchOrderInvoiceGrid(form);
+  }
+};
+OB.APRM.AddPayment.receivedFromOnChange = (item, view, form, grid) => {
+  const trxtype = AP.trxtype(form);
+  const receivedFrom = form.getItem('received_from').getValue();
+  const isSOTrx = form.getItem('issotrx').getValue();
+  const financialAccount = form.getItem('fin_financial_account_id').getValue();
+  const creditToUseGrid = form.getItem('credit_to_use');
+  const creditGrid = creditToUseGrid && creditToUseGrid.canvas ? creditToUseGrid.canvas.viewGrid : null;
+
+  if (creditGrid && creditGrid.getSelectedRecords().length > 0) {
+    creditGrid.deselectAllRecords();
+  }
+  AP.recalcDisplayLogicOrReadOnlyLogic(form, view, ['credit_to_use_display_logic']);
+
+  if (trxtype !== '') {
+    OB.RemoteCallManager.call(
+      'org.openbravo.advpaymentmngt.actionHandler.ReceivedFromPaymentMethodActionHandler',
+      { receivedFrom, isSOTrx, financialAccount },
+      {},
+      (response, data) => {
+        if (!data || data.paymentMethodId === null || data.paymentMethodId === undefined) {
+          return;
+        }
+        if (data.paymentMethodId !== '') {
+          const paymentMethodItem = form.getItem('fin_paymentmethod_id');
+          paymentMethodItem.setValueFromRecord({ id: data.paymentMethodId, _identifier: data.paymentMethodName });
+          AP.paymentMethodMulticurrency(view, form, true);
+          AP.checkSingleActionAvailable(form);
+          AP.refetchOrderInvoiceGrid(form);
+          AP.recalcDisplayLogicOrReadOnlyLogic(form, view, ['c_currency_id_readonly_logic']);
+        }
+      }
+    );
+    AP.refetchOrderInvoiceGrid(form);
+  }
+};
+OB.APRM.AddPayment.paymentMethodOnChange = (item, view, form, grid) => {
+  AP.paymentMethodMulticurrency(view, form, true);
+  AP.checkSingleActionAvailable(form);
+  const trxtype = AP.trxtype(form);
+  if (trxtype !== '') {
+    AP.refetchOrderInvoiceGrid(form);
+  }
+  AP.recalcDisplayLogicOrReadOnlyLogic(form, view, ['c_currency_id_readonly_logic']);
+};
+OB.APRM.AddPayment.actualPaymentOnChange = (item, view, form, grid) => {
+  form._mcActualTouched = true;
+  const issotrx = form.getItem('issotrx').getValue();
+  if (issotrx) {
+    AP.distributeAmount(view, form, true);
+    AP.updateConvertedAmount(view, form, false);
+  }
+  if (form._pendingRecalcRateFromBSL) {
+    const act = bd(form.getItem('actual_payment').getValue() || 0);
+    if (act.compareTo(ZERO()) > 0) {
+      form._bslApplying = true;
+      AP.updateConvertedAmount(null, form, true);
+      form._bslApplying = false;
+      form._pendingRecalcRateFromBSL = false;
+    }
+  }
+  AP.applyBankAmountToConverted(form);
+};
+OB.APRM.AddPayment.convertedAmountOnChange = (item, view, form, grid) => {
+  AP.updateConvertedAmount(view, form, true);
+};
+OB.APRM.AddPayment.paymentDateOnChange = (item, view, form, grid) => {
+  AP.paymentMethodMulticurrency(view, form, true);
+};
+OB.APRM.AddPayment.financialAccountOnChange = (item, view, form, grid) => {
+  AP.paymentMethodMulticurrency(view, form, true);
+  AP.checkSingleActionAvailable(form);
+  AP.recalcDisplayLogicOrReadOnlyLogic(form, view, ['c_currency_id_readonly_logic']);
+};
+OB.APRM.AddPayment.conversionRateOnChange = (item, view, form, grid) => {
+  if (form._bslApplying) return;
+  AP.updateConvertedAmount(view, form, false);
+};
+OB.APRM.AddPayment.transactionTypeOnChangeFunction = (item, view, form, grid) => {
+  if (item.getValue() === item.oldSelectedValue) {
+    return;
+  }
+  item.oldSelectedValue = item.getValue();
+  AP.refetchOrderInvoiceGrid(form);
+};
+OB.APRM.AddPayment.orderInvoiceOnLoadGrid = (grid, view, parameters) => {
+  AP.registerGridHooks(grid, 'order_invoice', view);
+  const form = view.theForm;
+  const issotrx = form.getItem('issotrx').getValue();
+  const payment = form.getItem('fin_payment_id').getValue();
+  // Defer the settling work: at firing time the controller still holds the pre-fetch
+  // rows (rowCount=0 phantom) and the selection is not yet committed. Re-read rows AND
+  // selection INSIDE the deferral, once the delivered rows + pre-selection have landed.
+  // This mirrors classic ordInvDataArrived, which reads getSelectedRecords() after
+  // dataArrived (and defers distributeAmount via isc.Timer.setTimeout).
+  AP.afterGridSettle(grid, 'order_invoice', () => {
+    const selected = grid.getSelectedRecords ? grid.getSelectedRecords() : [];
+    if (selected.length > 0) {
+      AP.seedPreselectedOrderInvoice(form, grid, selected);
+    } else if (issotrx || !payment) {
+      AP.distributeAmount(view, form, false);
+    } else {
+      AP.updateInvOrderTotal(form, grid);
+    }
+    AP.updateActualExpected(form, view);
+  });
+};
+OB.APRM.AddPayment.glitemsOnLoadGrid = (grid, view, parameters) => {
+  AP.registerGridHooks(grid, 'glitem', view);
+  const form = view.theForm;
+  AP.afterGridSettle(grid, 'glitem', () => {
+    AP.updateGLItemsTotal(form, null, 0, false);
+    AP.updateActualExpected(form, view);
+  });
+};
+OB.APRM.AddPayment.creditOnLoadGrid = (grid, view, parameters) => {
+  AP.registerGridHooks(grid, 'credit_to_use', view);
+  const form = view.theForm;
+  // Defer, then seed any backend pre-selected credit row's editable paymentAmount
+  // (classic creditOnLoadGrid does not seed; selectionChangedCredit does, but never
+  // fires for rows delivered already selected by the datasource → new-#8).
+  AP.afterGridSettle(grid, 'credit_to_use', () => {
+    const selected = grid.getSelectedRecords ? grid.getSelectedRecords() : [];
+    AP.seedPreselectedCredit(form, grid, selected);
+    AP.updateCreditTotal(form);
+    AP.updateActualExpected(form, view);
+  });
+};
+OB.APRM.AddPayment.glItemTotalAmountOnChange = (item, view, form, grid) => {
+  AP.updateActualExpected(form, view);
+  AP.updateTotal(form);
+};
+OB.APRM.AddPayment.orderInvoiceTotalAmountOnChange = (item, view, form, grid) => {
+  AP.updateActualExpected(form, view);
+  AP.updateTotal(form);
+};
 })();

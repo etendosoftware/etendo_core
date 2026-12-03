@@ -12,17 +12,6 @@ OB.ProductServices = OB.ProductServices || {};
 
 // Service Order Line Relation Pick and Edit (C4265E27C8134096B49DFBF69369DFC6)
 (() => {
-OB.ProductServices.onLoadGrid = (grid, view, parameters) => {
-  grid.onSelectionToggle((record, state) => {
-    grid.fireOnPause('selectionChanged' + record.id, () => {
-      relatedQuantityOnSelect(view, record, state);
-    }, 200);
-  });
-  grid.setColumnOnChange('relatedQuantity', quantityCellOnChange);
-  grid.setColumnValidator('relatedQuantity', quantityValidate);
-  updateTotalLinesAmount(view);
-  updateServicePrice(view, null, null);
-};
 const RFC_WINDOW_ID = 'FF808081330213E60133021822E40007';
 const SERVICE_PRICE_HANDLER = 'org.openbravo.common.actionhandler.ServiceRelatedLinePriceActionHandler';
 
@@ -173,12 +162,15 @@ const quantityValidate = (item, validator, value, record) => {
   }
   return true;
 };
-
-return {
-  updateTotalLinesAmount,
-  updateServicePrice,
-  relatedQuantityOnSelect,
-  quantityCellOnChange,
-  quantityValidate
+OB.ProductServices.onLoadGrid = (grid, view, parameters) => {
+  grid.onSelectionToggle((record, state) => {
+    grid.fireOnPause('selectionChanged' + record.id, () => {
+      relatedQuantityOnSelect(view, record, state);
+    }, 200);
+  });
+  grid.setColumnOnChange('relatedQuantity', quantityCellOnChange);
+  grid.setColumnValidator('relatedQuantity', quantityValidate);
+  updateTotalLinesAmount(view);
+  updateServicePrice(view, null, null);
 };
 })();
