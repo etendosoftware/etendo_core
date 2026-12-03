@@ -5970,7 +5970,11 @@ public class TestCostingUtils {
     physicalInventory.setProcessNow(false);
 
     OBDal.getInstance().save(physicalInventory);
-    OBDal.getInstance().flush();
+    // Commit as the end of the process request does. The transactions get the Java clock as
+    // process date, and CostingBackground only takes those with transactionProcessDate <= now(),
+    // which in PostgreSQL is the start of the DB transaction. Without the commit, a costing run in
+    // this same transaction skips them.
+    OBDal.getInstance().commitAndClose();
   }
 
   public static InventoryCount createPhysicalInventory(final String name, final Product product,

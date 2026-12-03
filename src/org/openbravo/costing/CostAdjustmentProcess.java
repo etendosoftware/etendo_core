@@ -29,7 +29,6 @@ package org.openbravo.costing;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.List;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -347,23 +346,9 @@ public class CostAdjustmentProcess {
       }
     }
     if (implementor == null) {
-      implementor = getAlgorithmAdjustmentImpWithoutCDI(strJavaClass);
+      throw new OBException(OBMessageUtils.messageBD("CostAlgorithmWithoutAdjustment"));
     }
     return implementor;
-  }
-
-  private CostingAlgorithmAdjustmentImp getAlgorithmAdjustmentImpWithoutCDI(String strJavaClass) {
-    // Fallback used in non-CDI execution contexts (for example, some Vintage/JUnit4 tests).
-    final List<Class<? extends CostingAlgorithmAdjustmentImp>> knownImplementors = List.of(
-        AverageCostAdjustment.class, StandardCostAdjustment.class);
-    for (Class<? extends CostingAlgorithmAdjustmentImp> implementorClass : knownImplementors) {
-      final ComponentProvider.Qualifier qualifier = implementorClass
-          .getAnnotation(ComponentProvider.Qualifier.class);
-      if (qualifier != null && strJavaClass.equals(qualifier.value())) {
-        return OBProvider.getInstance().get(implementorClass);
-      }
-    }
-    throw new OBException(OBMessageUtils.messageBD("CostAlgorithmWithoutAdjustment"));
   }
 
   public static JSONObject doProcessCostAdjustment(CostAdjustment costAdjustment)
@@ -384,11 +369,6 @@ public class CostAdjustmentProcess {
   }
 
   private static CostAdjustmentProcess getProcessInstance() {
-    try {
-      return WeldUtils.getInstanceFromStaticBeanManager(CostAdjustmentProcess.class);
-    } catch (Exception e) {
-      log.debug("Falling back to OBProvider instance for CostAdjustmentProcess: {}", e.getMessage());
-      return OBProvider.getInstance().get(CostAdjustmentProcess.class);
-    }
+    return WeldUtils.getInstanceFromStaticBeanManager(CostAdjustmentProcess.class);
   }
 }

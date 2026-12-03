@@ -7,9 +7,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
-import javax.servlet.ServletContextEvent;
-import javax.servlet.ServletContextListener;
-import javax.servlet.annotation.WebListener;
+import jakarta.servlet.ServletContextEvent;
+import jakarta.servlet.ServletContextListener;
+import jakarta.servlet.annotation.WebListener;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -27,8 +27,8 @@ import org.openbravo.service.db.DalConnectionProvider;
  * <p>This listener ensures that the HeartbeatProcess is executed once per day, which is used
  * to send system usage data to Etendo for analysis and improvement purposes.</p>
  *
- * @see javax.servlet.ServletContextListener
- * @see javax.servlet.annotation.WebListener
+ * @see jakarta.servlet.ServletContextListener
+ * @see jakarta.servlet.annotation.WebListener
  * @see org.openbravo.erpCommon.ad_process.HeartbeatProcess
  */
 @WebListener
