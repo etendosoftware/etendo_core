@@ -376,9 +376,8 @@ dependencies {
   if (loadedDeps != null) {
     loadedDeps.each { String dependency ->
       implementation(dependency) {
-        exclude group: 'org.jboss.weld'
-        exclude group: 'org.jboss.weld.module'
-        exclude group: 'org.jboss.weld.environment'
+        // The list must name every library: environments add it without transitive dependencies
+        exclude group: '*', module: '*'
       }
     }
   } else {

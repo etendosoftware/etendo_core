@@ -8,7 +8,6 @@ package org.openbravo.base;
 
 import static org.openbravo.base.ConfigParameters.CONFIG_ATTRIBUTE;
 import static org.openbravo.base.ConnectionProviderContextListener.POOL_ATTRIBUTE;
-import static org.quartz.ee.servlet.QuartzInitializerListener.QUARTZ_FACTORY_KEY;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -35,6 +34,9 @@ import org.quartz.impl.StdSchedulerFactory;
  * 
  */
 public class OBSchedulerInitializerListener implements ServletContextListener {
+
+  // Same value as QuartzInitializerListener.QUARTZ_FACTORY_KEY, which is a javax.servlet listener
+  private static final String QUARTZ_FACTORY_KEY = "org.quartz.impl.StdSchedulerFactory.KEY";
 
   private boolean performShutdown = true;
 
