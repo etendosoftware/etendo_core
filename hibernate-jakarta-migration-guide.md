@@ -1023,6 +1023,44 @@ Use the database function's return type (`NUMERIC` → `BIG_DECIMAL`, `VARCHAR` 
 
 ---
 
+### 22. `OBDal.refresh()` now loads the child lists of the refreshed object
+
+**When it breaks:** Runtime (behavior change) · **When:** Post · **How:** Assisted
+
+!!! warning "Behavior change"
+    `OBDal.refresh()` itself did not change: it still calls Hibernate's `Session.refresh()`. What changed is Hibernate. Child lists (for example `Order.getOrderLineList()`) are mapped with `cascade="all,delete-orphan"`, so a refresh cascades to them. Hibernate 5 reloaded at most one of those lists during the refresh and left the rest unloaded until first use. **Hibernate 6 reloads every child list immediately.** After a refresh you read the same data as before; what differs is that the lists are now in memory.
+
+The visible effect is on code that refreshes a parent and then deletes one of its children with `OBDal.remove(child)` while the child is still in the parent's list. When the session is flushed, Hibernate finds the deleted child in a loaded list with cascade and fails:
+
+```text
+deleted object would be re-saved by cascade (remove deleted object from associations)
+```
+
+In Etendo 26 the same code usually worked only because the list was not loaded. It already failed in Etendo 26 whenever the list had been read before the delete.
+
+A refresh of a header with many lines also costs more now, because all its lines are loaded.
+
+#### How to migrate
+
+Take the child out of its parent's list before removing it. This is the pattern Hibernate documents, and it works on both versions:
+
+```java title="Before"
+OBDal.getInstance().refresh(order);
+OBDal.getInstance().remove(line);
+OBDal.getInstance().flush();       // fails on Hibernate 6
+```
+
+```java title="After"
+OBDal.getInstance().refresh(order);
+order.getOrderLineList().remove(line);
+OBDal.getInstance().remove(line);
+OBDal.getInstance().flush();
+```
+
+Search your module (including `src-test`, where test cleanups often refresh and delete) for `OBDal.getInstance().remove(` on objects that belong to a parent's child list, and check whether the parent was refreshed or its list was read in the same session. There is no option to refresh only the object without its lists: Hibernate 6 runs the cascade and the reload inside `Session.refresh()`.
+
+---
+
 _More migration changes will be added to this guide as the migration progresses._
 
 ---
