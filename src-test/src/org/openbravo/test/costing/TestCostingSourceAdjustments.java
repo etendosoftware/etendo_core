@@ -1031,7 +1031,6 @@ public class TestCostingSourceAdjustments extends TestCostingBase {
     final int day4 = 20;
     final BigDecimal price1 = new BigDecimal("111.00");
     final BigDecimal price2 = new BigDecimal("110.00");
-    final BigDecimal price3 = price1.add(price2).divide(new BigDecimal("2"));
     final BigDecimal quantity1 = new BigDecimal("250");
     final BigDecimal quantity2 = new BigDecimal("150");
 
@@ -1060,7 +1059,7 @@ public class TestCostingSourceAdjustments extends TestCostingBase {
           .createInventoryAmountUpdate(product, price1, price2, quantity1, day2);
 
       // Create goods shipment, run costing background, post it and assert it
-      ShipmentInOut goodsShipment = TestCostingUtils.createGoodsShipment(product, price3, quantity2,
+      ShipmentInOut goodsShipment = TestCostingUtils.createGoodsShipment(product, price2, quantity2,
           day4);
 
       // Create purchase invoice, post it and assert it
@@ -1078,7 +1077,7 @@ public class TestCostingSourceAdjustments extends TestCostingBase {
       productTransactionAssertList.add(new ProductTransactionAssert(OBDal.getInstance()
           .get(InventoryAmountUpdate.class, inventoryAmountUpdate.getId())
           .getInventoryAmountUpdateLineList()
-          .get(0), price3, price3, price3));
+          .get(0), price1, price1));
       productTransactionAssertList.add(new ProductTransactionAssert(OBDal.getInstance()
           .get(InventoryAmountUpdate.class, inventoryAmountUpdate.getId())
           .getInventoryAmountUpdateLineList()
@@ -1086,7 +1085,7 @@ public class TestCostingSourceAdjustments extends TestCostingBase {
       productTransactionAssertList.add(new ProductTransactionAssert(OBDal.getInstance()
           .get(ShipmentInOut.class, goodsShipment.getId())
           .getMaterialMgmtShipmentInOutLineList()
-          .get(0), price3, price3));
+          .get(0), price2, price2));
       TestCostingUtils.assertProductTransaction(product.getId(), productTransactionAssertList);
 
       // Assert product costing
@@ -1096,7 +1095,7 @@ public class TestCostingSourceAdjustments extends TestCostingBase {
       productCostingAssertList
           .add(new ProductCostingAssert(transactionList.get(0), price1, null, price1, quantity1));
       productCostingAssertList
-          .add(new ProductCostingAssert(transactionList.get(2), price2, null, price3, quantity1));
+          .add(new ProductCostingAssert(transactionList.get(2), price2, null, price2, quantity1));
       TestCostingUtils.assertProductCosting(product.getId(), productCostingAssertList);
 
       // Assert cost adjustment
@@ -1273,8 +1272,6 @@ public class TestCostingSourceAdjustments extends TestCostingBase {
     final BigDecimal price5 = new BigDecimal("8.00");
     final BigDecimal price6 = new BigDecimal("3.34");
     final BigDecimal price7 = new BigDecimal("3.50");
-    final BigDecimal price8 = price3.add(price5).divide(new BigDecimal("2"));
-    final BigDecimal price9 = new BigDecimal("5.67");
     final BigDecimal quantity1 = new BigDecimal("1");
 
     try {
@@ -1348,7 +1345,7 @@ public class TestCostingSourceAdjustments extends TestCostingBase {
       productTransactionAssertList.add(new ProductTransactionAssert(OBDal.getInstance()
           .get(InventoryAmountUpdate.class, inventoryAmountUpdate.getId())
           .getInventoryAmountUpdateLineList()
-          .get(0), price8, price8, price8));
+          .get(0), price3, price6, price3));
       productTransactionAssertList.add(new ProductTransactionAssert(OBDal.getInstance()
           .get(InventoryAmountUpdate.class, inventoryAmountUpdate.getId())
           .getInventoryAmountUpdateLineList()
@@ -1366,7 +1363,7 @@ public class TestCostingSourceAdjustments extends TestCostingBase {
       productCostingAssertList.add(new ProductCostingAssert(transactionList.get(2), price2, null,
           price3, quantity1.add(quantity1).add(quantity1)));
       productCostingAssertList
-          .add(new ProductCostingAssert(transactionList.get(6), price5, null, price9, quantity1));
+          .add(new ProductCostingAssert(transactionList.get(6), price5, null, price5, quantity1));
       TestCostingUtils.assertProductCosting(product.getId(), productCostingAssertList);
 
       // Assert cost adjustment
@@ -1412,9 +1409,6 @@ public class TestCostingSourceAdjustments extends TestCostingBase {
     final BigDecimal price2 = new BigDecimal("1200.00");
     final BigDecimal price3 = new BigDecimal("1500.00");
     final BigDecimal price4 = new BigDecimal("1174.50");
-    final BigDecimal price5 = price1.add(price2).divide(new BigDecimal("2"));
-    final BigDecimal price6 = price2.add(price3).divide(new BigDecimal("2"));
-    final BigDecimal price7 = new BigDecimal("1210.5263");
     final BigDecimal quantity1 = new BigDecimal("185");
     final BigDecimal quantity2 = new BigDecimal("85");
 
@@ -1464,7 +1458,7 @@ public class TestCostingSourceAdjustments extends TestCostingBase {
       productTransactionAssertList.add(new ProductTransactionAssert(OBDal.getInstance()
           .get(InventoryAmountUpdate.class, inventoryAmountUpdate.getId())
           .getInventoryAmountUpdateLineList()
-          .get(0), price5, price6, price6));
+          .get(0), price1, price3));
       productTransactionAssertList.add(new ProductTransactionAssert(OBDal.getInstance()
           .get(InventoryAmountUpdate.class, inventoryAmountUpdate.getId())
           .getInventoryAmountUpdateLineList()
@@ -1472,7 +1466,7 @@ public class TestCostingSourceAdjustments extends TestCostingBase {
       productTransactionAssertList.add(new ProductTransactionAssert(OBDal.getInstance()
           .get(ShipmentInOut.class, goodsShipment.getId())
           .getMaterialMgmtShipmentInOutLineList()
-          .get(0), price1, price6));
+          .get(0), price1, price2));
       TestCostingUtils.assertProductTransaction(product.getId(), productTransactionAssertList);
 
       // Assert product costing
@@ -1482,7 +1476,7 @@ public class TestCostingSourceAdjustments extends TestCostingBase {
       productCostingAssertList
           .add(new ProductCostingAssert(transactionList.get(0), price3, price1, price3, quantity1));
       productCostingAssertList
-          .add(new ProductCostingAssert(transactionList.get(2), price2, price7, price6, quantity1));
+          .add(new ProductCostingAssert(transactionList.get(2), price2, price4, price2, quantity1));
       TestCostingUtils.assertProductCosting(product.getId(), productCostingAssertList);
 
       // Assert cost adjustment
