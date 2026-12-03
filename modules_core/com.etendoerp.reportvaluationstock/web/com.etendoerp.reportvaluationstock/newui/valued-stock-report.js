@@ -1,19 +1,17 @@
 /*
- * New UI implementation of the Valued Stock Report client logic.
+ * New UI implementation of the client logic of: Valued Stock Report.
  *
  * Loaded by the New UI (not by Classic) from this module's newui/manifest.json. The file runs once per
  * process dialog with the process script context in scope (OB, callAction, BigDecimal, ...). Functions
- * are registered under the same names the Application Dictionary already references for Classic, so
- * OBUIAPP_Parameter.OnChangeFunction = 'OB.ETRVS.OnChange.organizationOnChange' resolves to this code.
+ * are registered under the names the Application Dictionary already references for Classic, or by
+ * process/parameter identifier under OB.NewUI when the hook has no Classic name.
  *
  * Classic counterpart: ../js/etrvs-onchange.js
  */
 OB.ETRVS = OB.ETRVS || {};
 OB.ETRVS.OnChange = OB.ETRVS.OnChange || {};
 
-/**
- * When the organization changes, sets the currency of that organization.
- */
+// Valued Stock Report (71E00A0E964E43AE81C5AFBCDCA5F87C)
 OB.ETRVS.OnChange.organizationOnChange = (item, view, form, grid) => {
   const ORG_FIELD = 'AD_Org_ID';
   const CURRENCY_FIELD = 'C_Currency_ID';
@@ -24,19 +22,19 @@ OB.ETRVS.OnChange.organizationOnChange = (item, view, form, grid) => {
   const organization = orgItem ? orgItem.getValue() : '';
 
   if (!organization) {
-    console.log('There is no organization');
-    console.log('organization: ', organization);
+    console.log("There is no organization");
+    console.log("organization: ", organization);
     return;
   }
 
   const callback = (response, data) => {
-    console.log('response: ', response);
-    console.log('data: ', data);
+    console.log("response: ", response);
+    console.log("data: ", data);
     const currencyItem = form.getItem(CURRENCY_FIELD);
     currencyItem.setValue(data.currency);
 
     const valueMap = currencyItem.getValueMap() || [];
-    const nextMap = valueMap.filter(option => option.value !== data.currency);
+    const nextMap = valueMap.filter((option) => option.value !== data.currency);
     nextMap.push({
       id: data.currency,
       value: data.currency,
@@ -47,10 +45,5 @@ OB.ETRVS.OnChange.organizationOnChange = (item, view, form, grid) => {
     form.redraw();
   };
 
-  OB.RemoteCallManager.call(
-    ACTION_HANDLER,
-    { organization: organization },
-    {},
-    callback,
-  );
+  OB.RemoteCallManager.call(ACTION_HANDLER, { organization: organization }, {}, callback);
 };

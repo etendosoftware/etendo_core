@@ -1,0 +1,12 @@
+{
+  "apiVersion": 1,
+  "files": [
+    "ob-onchange-functions.js",
+    "ob-procurement.js",
+    "ob-return-material.js",
+    "productCharacteristicsProcess.js",
+    "productServices.js",
+    "checkAvailableCredit.js",
+    "validateCostingRuleProcess.js"
+  ]
+}

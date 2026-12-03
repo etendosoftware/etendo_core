@@ -32,5 +32,24 @@
     ],
     "no-console": ["warn"],
     "no-useless-escape": ["warn"]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["**/web/*/newui/*.js"],
+      "parserOptions": {
+        "ecmaVersion": 2021
+      },
+      "globals": {
+        "Metadata": "readonly",
+        "callAction": "readonly",
+        "callDatasource": "readonly",
+        "callServlet": "readonly",
+        "confirm": "readonly",
+        "warn": "readonly",
+        "say": "readonly",
+        "messageBar": "readonly",
+        "openDynamicForm": "readonly"
+      }
+    }
+  ]
 }

@@ -1,0 +1,10 @@
+{
+  "apiVersion": 1,
+  "files": [
+    "ob-aprm-addPayment.js",
+    "ob-aprm-addTransaction.js",
+    "ob-aprm-findTransaction.js",
+    "ob-aprm-fundsTransfer.js",
+    "ob-aprm-matchStatement.js"
+  ]
+}

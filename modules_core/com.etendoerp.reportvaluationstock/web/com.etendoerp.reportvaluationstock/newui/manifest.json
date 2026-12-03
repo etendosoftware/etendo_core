@@ -1,4 +1,6 @@
 {
   "apiVersion": 1,
-  "files": ["valued-stock-report.js"]
+  "files": [
+    "valued-stock-report.js"
+  ]
 }
