@@ -48,9 +48,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestInfo;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeTestExecutionCallback;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.extension.TestWatcher;
+import org.junit.platform.commons.support.AnnotationSupport;
 import org.mockito.Mockito;
 import org.openbravo.base.exception.OBException;
 import org.openbravo.base.model.Entity;
@@ -194,7 +196,23 @@ public class OBBaseTest {
     }
 
     // Defensive cleanup: avoid leaking inline static mocks between tests in the same thread.
-    Mockito.framework().clearInlineMocks();
+    // Skipped when MockitoExtension manages the mocks: it validates them after this callback.
+    if (!isExtendedWithMockito(context)) {
+      Mockito.framework().clearInlineMocks();
+    }
+  }
+
+  /**
+   * MockitoExtension validates the stubbings of the test mocks in its own afterEach callback, which
+   * runs after this class' cleanup extension. Clearing inline mocks before that turns those mocks
+   * into plain objects, and MockitoExtension then fails with NotAMockException. MockitoExtension
+   * manages its own mocks, so the defensive cleanup is skipped for it.
+   */
+  private boolean isExtendedWithMockito(ExtensionContext context) {
+    return AnnotationSupport.findRepeatableAnnotations(context.getRequiredTestClass(), ExtendWith.class)
+        .stream()
+        .flatMap(extendWith -> Arrays.stream(extendWith.value()))
+        .anyMatch(extension -> extension.getName().startsWith("org.mockito."));
   }
 
   private String getTestName(ExtensionContext context) {
