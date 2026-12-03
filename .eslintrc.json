@@ -49,6 +49,63 @@
         "say": "readonly",
         "messageBar": "readonly",
         "openDynamicForm": "readonly"
+      },
+      "rules": {
+        "no-restricted-syntax": [
+          "error",
+          {
+            "selector": "CallExpression[callee.property.name='addList']",
+            "message": ".addList(...) is a SmartClient method: use the native array.push(...items)"
+          },
+          {
+            "selector": "CallExpression[callee.property.name='addAt']",
+            "message": ".addAt(...) is a SmartClient method: use the native array.splice(index, 0, item)"
+          },
+          {
+            "selector": "CallExpression[callee.property.name='removeAt']",
+            "message": ".removeAt(...) is a SmartClient method: use the native array.splice(index, 1)"
+          },
+          {
+            "selector": "CallExpression[callee.property.name='duplicate']",
+            "message": ".duplicate(...) is a SmartClient method: use the native [...array]"
+          },
+          {
+            "selector": "CallExpression[callee.property.name='intersect']",
+            "message": ".intersect(...) is a SmartClient method: use the native array.filter((item) => other.includes(item))"
+          },
+          {
+            "selector": "CallExpression[callee.property.name='sortByProperty']",
+            "message": ".sortByProperty(...) is a SmartClient method: use the native array.sort((a, b) => (a.property > b.property ? 1 : -1))"
+          },
+          {
+            "selector": "CallExpression[callee.property.name='getProperty']",
+            "message": ".getProperty(...) is a SmartClient method: use the native array.map((item) => item.property)"
+          },
+          {
+            "selector": "CallExpression[callee.property.name='contains']",
+            "message": ".contains(...) is a SmartClient method: use the native value.includes(item)"
+          },
+          {
+            "selector": "CallExpression[callee.property.name='first'][arguments.length=0]",
+            "message": ".first(...) is a SmartClient method: use the native array[0]"
+          },
+          {
+            "selector": "CallExpression[callee.property.name='last'][arguments.length=0]",
+            "message": ".last(...) is a SmartClient method: use the native array.at(-1)"
+          },
+          {
+            "selector": "CallExpression[callee.property.name='find'][arguments.0.type='Literal']",
+            "message": ".find(...) is a SmartClient method: use the native array.find((item) => item.property === value)"
+          },
+          {
+            "selector": "CallExpression[callee.property.name='findIndex'][arguments.0.type='Literal']",
+            "message": ".findIndex(...) is a SmartClient method: use the native array.findIndex((item) => item.property === value)"
+          },
+          {
+            "selector": "MemberExpression[object.name='isc']:not([property.name=/^(confirm|ask|warn|say|OBMessageBar)$/])",
+            "message": "the New UI offers only isc.confirm, isc.ask, isc.warn, isc.say, isc.OBMessageBar: the rest is SmartClient"
+          }
+        ]
       }
     }
   ]
