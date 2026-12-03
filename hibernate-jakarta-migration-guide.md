@@ -480,6 +480,28 @@ try (ScrollableResults<MyEntity> scroller = criteria.scroll()) {
 
 Remove the `[0]` array access. The cast is also unnecessary when the generic type is specified.
 
+#### In Mockito tests
+
+**When it breaks:** Runtime (tests) · **When:** Post · **How:** Automatic
+
+Unit tests that mock `ScrollableResults.get()` must return the entity itself, not `new Object[] { entity }`. The test still compiles, because a raw `ScrollableResults` mock accepts any `Object`, but the migrated code casts the value to the entity and fails:
+
+```text
+ClassCastException: class [Ljava.lang.Object; cannot be cast to class org.openbravo.model.common.order.OrderLine
+```
+
+```java title="Before (Hibernate 5.x)"
+when(scroller.next()).thenReturn(true, false);
+when(scroller.get()).thenReturn(new Object[] { orderLine });
+```
+
+```java title="After (Hibernate 6.x)"
+when(scroller.next()).thenReturn(true, false);
+when(scroller.get()).thenReturn(orderLine);
+```
+
+The same applies to `doReturn(new Object[] { entity }).when(scroller).get()`: use `doReturn(entity)`.
+
 ---
 
 ### 9. `OBCriteria.setFetchSize()` removed
