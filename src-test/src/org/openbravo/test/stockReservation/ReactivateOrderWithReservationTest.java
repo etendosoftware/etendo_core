@@ -76,6 +76,7 @@ public class ReactivateOrderWithReservationTest extends WeldBaseTest {
   private static final String VOID_SHIPMENT_ACTION = "RC";
   private static final String CLOSE_RESERVATION = "CL";
   private static final String HOLD_RESERVATION = "HO";
+  private static final String UNHOLD_RESERVATION = "UNHO";
   private static final String SHIPMENT_MOVEMENT_TYPE = "C-";
   private static final String NO_RESERVATION = null;
   private static final String MSG_RELEASED_RESERVATIONS = "ReactivateOrderWithReleasedReservations";
@@ -178,8 +179,6 @@ public class ReactivateOrderWithReservationTest extends WeldBaseTest {
         line.getReservedQuantity().compareTo(BigDecimal.ZERO));
     assertEquals("The line should have no delivered quantity", 0,
         line.getDeliveredQuantity().compareTo(BigDecimal.ZERO));
-
-    deleteFirstLine(order);
   }
 
   /**
@@ -300,11 +299,16 @@ public class ReactivateOrderWithReservationTest extends WeldBaseTest {
   /**
    * Deletes the first line of the order through the DAL, which executes the event handlers and the
    * database triggers associated with the deletion.
+   * <p>
+   * The pending changes are committed first and the line is loaded in a new session, as the user
+   * interface does. This way the order does not hold the line in its collection, and removing it
+   * does not trigger an orphan removal while the session is being flushed.
    */
   private void deleteFirstLine(Order order) {
-    OrderLine line = order.getOrderLineList().get(0);
-    order.getOrderLineList().remove(line);
-    OBDal.getInstance().remove(line);
+    String lineId = order.getOrderLineList().get(0).getId();
+    OBDal.getInstance().commitAndClose();
+
+    OBDal.getInstance().remove(OBDal.getInstance().get(OrderLine.class, lineId));
     OBDal.getInstance().flush();
   }
 
@@ -344,6 +348,10 @@ public class ReactivateOrderWithReservationTest extends WeldBaseTest {
     Reservation reservation = StockReservationTestUtils.findReservationForOrder(order);
     if (reservation != null) {
       if (!StringUtils.equals(reservation.getRESStatus(), StockReservationTestUtils.DRAFT)) {
+        if (StringUtils.equals(reservation.getRESStatus(), HOLD_RESERVATION)) {
+          // A reservation On Hold must be unheld before being reactivated
+          ReservationUtils.processReserve(reservation, UNHOLD_RESERVATION);
+        }
         ReservationUtils.processReserve(reservation, StockReservationTestUtils.REACTIVATE);
         OBDal.getInstance().refresh(reservation);
       }

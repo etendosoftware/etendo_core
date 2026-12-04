@@ -101,12 +101,18 @@ class OrderLineEventHandler extends EntityPersistenceEventObserver {
   }
 
   private void reactivateAndRemove(final Reservation reservation) {
+    final String reservationId = reservation.getId();
     if (StringUtils.equals(reservation.getRESStatus(), RESERVATION_HOLD)) {
       // A reservation On Hold must be unheld before being reactivated
       processReservation(reservation, RESERVATION_ACTION_UNHOLD);
     }
     processReservation(reservation, RESERVATION_ACTION_REACTIVATE);
-    OBDal.getInstance().remove(reservation);
+
+    // The reactivation modifies the reservation in the database, and it can delete its empty stock
+    // lines (for instance, those of a Closed reservation). The loaded copy is stale and it cannot be
+    // refreshed, so it is discarded and the reservation is removed from a fresh copy.
+    OBDal.getInstance().getSession().evict(reservation);
+    OBDal.getInstance().remove(OBDal.getInstance().get(Reservation.class, reservationId));
   }
 
   private void processReservation(final Reservation reservation, final String action) {
@@ -114,7 +120,6 @@ class OrderLineEventHandler extends EntityPersistenceEventObserver {
     if (result != null && StringUtils.equals(result.getType(), "Error")) {
       throw new OBException(result.getMessage());
     }
-    OBDal.getInstance().refresh(reservation);
   }
 
   private void removeSoPoReference(final EntityDeleteEvent event) {
