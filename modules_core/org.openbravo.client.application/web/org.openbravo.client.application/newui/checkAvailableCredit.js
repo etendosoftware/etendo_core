@@ -4,14 +4,15 @@
  * Loaded by the New UI (not by Classic) from this module's newui/manifest.json. The file runs once per
  * process dialog with the process script context in scope (OB, callAction, BigDecimal, ...). Functions
  * are registered under the names the Application Dictionary already references for Classic, or by
- * process/parameter identifier under OB.NewUI when the hook has no Classic name.
+ * process/parameter identifier under OB.NewUI when the hook has no Classic name. A function under a Classic
+ * name is wrapped with OB.NewUI.newUiSignature: it was written with the New UI arguments, not the Classic ones.
  *
  * Classic counterpart: ../../../../../web/js/checkAvailableCredit.js
  */
 OB.CheckAvailableCredit = OB.CheckAvailableCredit || {};
 
 // Set New Currency (B5C942145F354ABEBC9F16235D80D776)
-OB.CheckAvailableCredit.onLoad = async (process, view) => {
+OB.CheckAvailableCredit.onLoad = OB.NewUI.newUiSignature(async (process, view) => {
   const GL_ITEM_PARAM = 'c_glitem_id';
   const HANDLER = 'org.openbravo.common.actionhandler.CheckAvailableCreditActionHandler';
   const form = view.theForm;
@@ -41,8 +42,8 @@ OB.CheckAvailableCredit.onLoad = async (process, view) => {
     businessPartnerId: businessPartnerId,
     currencyId: currencyId
   }, {}, callback);
-};
-OB.CheckAvailableCredit.onProcess = async (process, view) => {
+});
+OB.CheckAvailableCredit.onProcess = OB.NewUI.newUiSignature(async (process, view) => {
   const form = view.theForm;
   const context = view.parentWindow.view.getContextInfo();
   const currencyFromId = context.inpbpCurrencyId;
@@ -60,4 +61,4 @@ OB.CheckAvailableCredit.onProcess = async (process, view) => {
 
   const response = await view.executeProcess();
   return response && response.message;
-};
+});

@@ -4,7 +4,8 @@
  * Loaded by the New UI (not by Classic) from this module's newui/manifest.json. The file runs once per
  * process dialog with the process script context in scope (OB, callAction, BigDecimal, ...). Functions
  * are registered under the names the Application Dictionary already references for Classic, or by
- * process/parameter identifier under OB.NewUI when the hook has no Classic name.
+ * process/parameter identifier under OB.NewUI when the hook has no Classic name. A function under a Classic
+ * name is wrapped with OB.NewUI.newUiSignature: it was written with the New UI arguments, not the Classic ones.
  *
  * Classic counterpart: ../processRecords.js
  */
@@ -14,7 +15,7 @@ OB.Jobs.ProcessOrders = OB.Jobs.ProcessOrders || {};
 OB.Jobs.ProcessShipment = OB.Jobs.ProcessShipment || {};
 
 // Process Invoices (272C8D38EF3245BF882E623CE92AB4E7)
-OB.Jobs.ProcessInvoices.onLoad = (_process, view) => {
+OB.Jobs.ProcessInvoices.onLoad = OB.NewUI.newUiSignature((_process, view) => {
   const INVOICE_DEFAULTS_HANDLER = 'com.smf.jobs.defaults.ProcessInvoicesDefaults';
   const INVOICE_TABLE_ID = '318';
   const form = view.theForm;
@@ -66,8 +67,8 @@ OB.Jobs.ProcessInvoices.onLoad = (_process, view) => {
       }
     }
   );
-};
-OB.Jobs.ProcessInvoices.onChangeDocumentAction = (item, view, form, grid) => {
+});
+OB.Jobs.ProcessInvoices.onChangeDocumentAction = OB.NewUI.newUiSignature((item, view, form, grid) => {
   const PURCHASE_INVOICE_WINDOW_ID = '183';
   const VOID = 'VO';
   const REVERSE_CORRECT = 'RC';
@@ -83,10 +84,10 @@ OB.Jobs.ProcessInvoices.onChangeDocumentAction = (item, view, form, grid) => {
       form.getItem('POReference').show();
     }
   }
-};
+});
 
 // Process Orders (8DF818E471394C01A6546A4AB7F5E529)
-OB.Jobs.ProcessOrders.onLoad = async (process, context) => {
+OB.Jobs.ProcessOrders.onLoad = OB.NewUI.newUiSignature(async (process, context) => {
   const selectedRecords = context.selectedRecords;
   const tabId = context?.tabId || '';
 
@@ -115,10 +116,10 @@ OB.Jobs.ProcessOrders.onLoad = async (process, context) => {
   return {
     DocAction: data.actions,
   };
-};
+});
 
 // Process Shipment (33338B1F2C4F499EBA4F5547BE0B2A4E)
-OB.Jobs.ProcessShipment.onLoad = (_process, view) => {
+OB.Jobs.ProcessShipment.onLoad = OB.NewUI.newUiSignature((_process, view) => {
   const SHIPMENT_DEFAULTS_HANDLER = 'com.smf.jobs.defaults.ProcessShipmentDefaults';
   const SHIPMENT_TABLE_ID = '319';
   const form = view.theForm;
@@ -165,4 +166,4 @@ OB.Jobs.ProcessShipment.onLoad = (_process, view) => {
       }
     }
   );
-};
+});

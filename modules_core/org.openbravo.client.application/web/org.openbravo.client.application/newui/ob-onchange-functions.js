@@ -4,14 +4,15 @@
  * Loaded by the New UI (not by Classic) from this module's newui/manifest.json. The file runs once per
  * process dialog with the process script context in scope (OB, callAction, BigDecimal, ...). Functions
  * are registered under the names the Application Dictionary already references for Classic, or by
- * process/parameter identifier under OB.NewUI when the hook has no Classic name.
+ * process/parameter identifier under OB.NewUI when the hook has no Classic name. A function under a Classic
+ * name is wrapped with OB.NewUI.newUiSignature: it was written with the New UI arguments, not the Classic ones.
  *
  * Classic counterpart: ../js/utilities/ob-onchange-functions.js
  */
 OB.OnChange = OB.OnChange || {};
 
 // Aging Balance Process Definition for Payables (EB4C4053F3B94A17A08D1DD7E89CEB7E)
-OB.OnChange.agingProcessDefinitionOrganization = (item, view, form, grid) => {
+OB.OnChange.agingProcessDefinitionOrganization = OB.NewUI.newUiSignature((item, view, form, grid) => {
   const organization = form.getItem('Organization');
   const gl = form.getItem('AccSchema');
   OB.RemoteCallManager.call(
@@ -22,8 +23,8 @@ OB.OnChange.agingProcessDefinitionOrganization = (item, view, form, grid) => {
       gl.setValueFromRecord({ id: data.response.value, _identifier: data.response.identifier });
     }
   );
-};
-OB.OnChange.agingProcessDefinitionOverdue = (item, view, form, grid) => {
+});
+OB.OnChange.agingProcessDefinitionOverdue = OB.NewUI.newUiSignature((item, view, form, grid) => {
   const column1 = form.getItem('Column1').getValue();
   const column2 = form.getItem('Column2').getValue();
   const column3 = form.getItem('Column3').getValue();
@@ -40,4 +41,4 @@ OB.OnChange.agingProcessDefinitionOverdue = (item, view, form, grid) => {
   } else {
     view.messageBar.hide();
   }
-};
+});

@@ -4,7 +4,8 @@
  * Loaded by the New UI (not by Classic) from this module's newui/manifest.json. The file runs once per
  * process dialog with the process script context in scope (OB, callAction, BigDecimal, ...). Functions
  * are registered under the names the Application Dictionary already references for Classic, or by
- * process/parameter identifier under OB.NewUI when the hook has no Classic name.
+ * process/parameter identifier under OB.NewUI when the hook has no Classic name. A function under a Classic
+ * name is wrapped with OB.NewUI.newUiSignature: it was written with the New UI arguments, not the Classic ones.
  *
  * Classic counterpart: ../js/ob-aprm-addPayment.js
  */
@@ -108,7 +109,6 @@ AP.syncActualWithExpectedIfMC = (form) => {
   form._mcAutoSync = true;
   form.getItem('actual_payment').setValue(expected);
   form._mcAutoSync = false;
-  form._mcActualTouched = false;
   if (form.getItem('issotrx').getValue()) {
     AP.distributeAmount(null, form, true);
   }
@@ -371,7 +371,9 @@ AP.updateActualExpected = (form, view) => {
   } else if (form._mcPendingSyncMC && AP.isMultiCurrency(form)) {
     const expNow = num(form.getItem('expected_payment').getValue() || 0);
     const actNow = num(form.getItem('actual_payment').getValue() || 0);
-    if (expNow > 0 && (actNow === 0 || !form._mcActualTouched)) {
+    // only inherit the expected payment when no amount was entered at all: an amount already set in the
+    // document header must not be overwritten (Classic #1131)
+    if (expNow > 0 && actNow === 0) {
       form._mcPendingSyncMC = false;
       form._mcSyncInProgress = true;
       AP.syncActualWithExpectedIfMC(form);
@@ -543,6 +545,13 @@ AP.distributeAmount = (view, form, onActualPaymentChange) => {
       }
     }
     AP.updateActualExpected(form, view);
+  }
+  // Classic #866: with an amount left over a grid that is not fully loaded, ask for its next page; its arrival
+  // (orderInvoiceOnLoadGrid) distributes the rest of the amount.
+  const loaded = orderInvoice.data || {};
+  orderInvoice._aprmAutoDistributeInProgress = loaded.cachedRows < loaded.totalRows && amount.signum() !== 0;
+  if (orderInvoice._aprmAutoDistributeInProgress && loaded.getRange) {
+    loaded.getRange(loaded.cachedRows, loaded.cachedRows + 1);
   }
   AP.updateInvOrderTotal(form, orderInvoice);
 };
@@ -752,7 +761,7 @@ AP.registerGridHooks = (grid, paramName, view) => {
 
 OB.APRM = OB.APRM || {};
 OB.APRM.AddPayment = AP;
-OB.APRM.AddPayment.onLoad = async (process, view) => {
+OB.APRM.AddPayment.onLoad = OB.NewUI.newUiSignature(async (process, view) => {
   const form = view.theForm;
   const payment = form.getItem('fin_payment_id').getValue();
   const issotrx = form.getItem('issotrx').getValue();
@@ -798,8 +807,8 @@ OB.APRM.AddPayment.onLoad = async (process, view) => {
   if (issotrx) {
     form.focusInItem('reference_no');
   }
-};
-OB.APRM.AddPayment.onProcess = async (process, view) => {
+});
+OB.APRM.AddPayment.onProcess = OB.NewUI.newUiSignature(async (process, view) => {
   const form = view.theForm;
   const orderInvoiceGrid = AP.grid(form, 'order_invoice');
   const glitemGrid = AP.grid(form, 'glitem');
@@ -908,8 +917,8 @@ OB.APRM.AddPayment.onProcess = async (process, view) => {
   // selection itself; returning undefined lets it proceed (do not call
   // view.executeProcess here, which would double-submit).
   return undefined;
-};
-OB.APRM.AddPayment.documentOnChange = (item, view, form, grid) => {
+});
+OB.APRM.AddPayment.documentOnChange = OB.NewUI.newUiSignature((item, view, form, grid) => {
   const document = AP.trxtype(form);
   const issotrx = form.getItem('issotrx');
   if (document === 'RCIN') {
@@ -938,8 +947,8 @@ OB.APRM.AddPayment.documentOnChange = (item, view, form, grid) => {
       }
     );
   }
-};
-OB.APRM.AddPayment.organizationOnChange = (item, view, form, grid) => {
+});
+OB.APRM.AddPayment.organizationOnChange = OB.NewUI.newUiSignature((item, view, form, grid) => {
   const organization = form.getItem('ad_org_id') ? form.getItem('ad_org_id').getValue() : '';
   form.getItem('fin_paymentmethod_id').setValue(null);
   form.getItem('received_from').setValue(null);
@@ -958,15 +967,15 @@ OB.APRM.AddPayment.organizationOnChange = (item, view, form, grid) => {
       }
     );
   }
-};
-OB.APRM.AddPayment.currencyOnChange = (item, view, form, grid) => {
+});
+OB.APRM.AddPayment.currencyOnChange = OB.NewUI.newUiSignature((item, view, form, grid) => {
   const trxtype = AP.trxtype(form);
   if (trxtype !== '') {
     AP.paymentMethodMulticurrency(view, form, true);
     AP.refetchOrderInvoiceGrid(form);
   }
-};
-OB.APRM.AddPayment.receivedFromOnChange = (item, view, form, grid) => {
+});
+OB.APRM.AddPayment.receivedFromOnChange = OB.NewUI.newUiSignature((item, view, form, grid) => {
   const trxtype = AP.trxtype(form);
   const receivedFrom = form.getItem('received_from').getValue();
   const isSOTrx = form.getItem('issotrx').getValue();
@@ -1000,8 +1009,8 @@ OB.APRM.AddPayment.receivedFromOnChange = (item, view, form, grid) => {
     );
     AP.refetchOrderInvoiceGrid(form);
   }
-};
-OB.APRM.AddPayment.paymentMethodOnChange = (item, view, form, grid) => {
+});
+OB.APRM.AddPayment.paymentMethodOnChange = OB.NewUI.newUiSignature((item, view, form, grid) => {
   AP.paymentMethodMulticurrency(view, form, true);
   AP.checkSingleActionAvailable(form);
   const trxtype = AP.trxtype(form);
@@ -1009,9 +1018,8 @@ OB.APRM.AddPayment.paymentMethodOnChange = (item, view, form, grid) => {
     AP.refetchOrderInvoiceGrid(form);
   }
   AP.recalcDisplayLogicOrReadOnlyLogic(form, view, ['c_currency_id_readonly_logic']);
-};
-OB.APRM.AddPayment.actualPaymentOnChange = (item, view, form, grid) => {
-  form._mcActualTouched = true;
+});
+OB.APRM.AddPayment.actualPaymentOnChange = OB.NewUI.newUiSignature((item, view, form, grid) => {
   const issotrx = form.getItem('issotrx').getValue();
   if (issotrx) {
     AP.distributeAmount(view, form, true);
@@ -1027,30 +1035,30 @@ OB.APRM.AddPayment.actualPaymentOnChange = (item, view, form, grid) => {
     }
   }
   AP.applyBankAmountToConverted(form);
-};
-OB.APRM.AddPayment.convertedAmountOnChange = (item, view, form, grid) => {
+});
+OB.APRM.AddPayment.convertedAmountOnChange = OB.NewUI.newUiSignature((item, view, form, grid) => {
   AP.updateConvertedAmount(view, form, true);
-};
-OB.APRM.AddPayment.paymentDateOnChange = (item, view, form, grid) => {
+});
+OB.APRM.AddPayment.paymentDateOnChange = OB.NewUI.newUiSignature((item, view, form, grid) => {
   AP.paymentMethodMulticurrency(view, form, true);
-};
-OB.APRM.AddPayment.financialAccountOnChange = (item, view, form, grid) => {
+});
+OB.APRM.AddPayment.financialAccountOnChange = OB.NewUI.newUiSignature((item, view, form, grid) => {
   AP.paymentMethodMulticurrency(view, form, true);
   AP.checkSingleActionAvailable(form);
   AP.recalcDisplayLogicOrReadOnlyLogic(form, view, ['c_currency_id_readonly_logic']);
-};
-OB.APRM.AddPayment.conversionRateOnChange = (item, view, form, grid) => {
+});
+OB.APRM.AddPayment.conversionRateOnChange = OB.NewUI.newUiSignature((item, view, form, grid) => {
   if (form._bslApplying) return;
   AP.updateConvertedAmount(view, form, false);
-};
-OB.APRM.AddPayment.transactionTypeOnChangeFunction = (item, view, form, grid) => {
+});
+OB.APRM.AddPayment.transactionTypeOnChangeFunction = OB.NewUI.newUiSignature((item, view, form, grid) => {
   if (item.getValue() === item.oldSelectedValue) {
     return;
   }
   item.oldSelectedValue = item.getValue();
   AP.refetchOrderInvoiceGrid(form);
-};
-OB.APRM.AddPayment.orderInvoiceOnLoadGrid = (grid, view, parameters) => {
+});
+OB.APRM.AddPayment.orderInvoiceOnLoadGrid = OB.NewUI.newUiSignature((grid, view, parameters) => {
   AP.registerGridHooks(grid, 'order_invoice', view);
   const form = view.theForm;
   const issotrx = form.getItem('issotrx').getValue();
@@ -1061,6 +1069,11 @@ OB.APRM.AddPayment.orderInvoiceOnLoadGrid = (grid, view, parameters) => {
   // This mirrors classic ordInvDataArrived, which reads getSelectedRecords() after
   // dataArrived (and defers distributeAmount via isc.Timer.setTimeout).
   AP.afterGridSettle(grid, 'order_invoice', () => {
+    if (grid._aprmAutoDistributeInProgress) {
+      // Classic #866 (ordInvDataArrived): the page asked for while distributing arrived: distribute the rest.
+      AP.distributeAmount(view, form, false);
+      return;
+    }
     const selected = grid.getSelectedRecords ? grid.getSelectedRecords() : [];
     if (selected.length > 0) {
       AP.seedPreselectedOrderInvoice(form, grid, selected);
@@ -1071,16 +1084,16 @@ OB.APRM.AddPayment.orderInvoiceOnLoadGrid = (grid, view, parameters) => {
     }
     AP.updateActualExpected(form, view);
   });
-};
-OB.APRM.AddPayment.glitemsOnLoadGrid = (grid, view, parameters) => {
+});
+OB.APRM.AddPayment.glitemsOnLoadGrid = OB.NewUI.newUiSignature((grid, view, parameters) => {
   AP.registerGridHooks(grid, 'glitem', view);
   const form = view.theForm;
   AP.afterGridSettle(grid, 'glitem', () => {
     AP.updateGLItemsTotal(form, null, 0, false);
     AP.updateActualExpected(form, view);
   });
-};
-OB.APRM.AddPayment.creditOnLoadGrid = (grid, view, parameters) => {
+});
+OB.APRM.AddPayment.creditOnLoadGrid = OB.NewUI.newUiSignature((grid, view, parameters) => {
   AP.registerGridHooks(grid, 'credit_to_use', view);
   const form = view.theForm;
   // Defer, then seed any backend pre-selected credit row's editable paymentAmount
@@ -1092,13 +1105,13 @@ OB.APRM.AddPayment.creditOnLoadGrid = (grid, view, parameters) => {
     AP.updateCreditTotal(form);
     AP.updateActualExpected(form, view);
   });
-};
-OB.APRM.AddPayment.glItemTotalAmountOnChange = (item, view, form, grid) => {
+});
+OB.APRM.AddPayment.glItemTotalAmountOnChange = OB.NewUI.newUiSignature((item, view, form, grid) => {
   AP.updateActualExpected(form, view);
   AP.updateTotal(form);
-};
-OB.APRM.AddPayment.orderInvoiceTotalAmountOnChange = (item, view, form, grid) => {
+});
+OB.APRM.AddPayment.orderInvoiceTotalAmountOnChange = OB.NewUI.newUiSignature((item, view, form, grid) => {
   AP.updateActualExpected(form, view);
   AP.updateTotal(form);
-};
+});
 })();

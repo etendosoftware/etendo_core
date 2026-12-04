@@ -4,7 +4,8 @@
  * Loaded by the New UI (not by Classic) from this module's newui/manifest.json. The file runs once per
  * process dialog with the process script context in scope (OB, callAction, BigDecimal, ...). Functions
  * are registered under the names the Application Dictionary already references for Classic, or by
- * process/parameter identifier under OB.NewUI when the hook has no Classic name.
+ * process/parameter identifier under OB.NewUI when the hook has no Classic name. A function under a Classic
+ * name is wrapped with OB.NewUI.newUiSignature: it was written with the New UI arguments, not the Classic ones.
  *
  * Classic counterpart: ../js/received_in-paid_out-onchange.js
  */
@@ -53,9 +54,9 @@ OB.Utilities.Action.set(EAPM_POPUP_ACTION, async (actionData) => {
     (rpcResponse, data) => handleExecutionResponse(data)
   );
 });
-OB.EAPM.OnChangeFunctions.ReceivedInPaidOutOnChange = (item, view, form, grid) => {
-  const RECEIVED_IN = "Received In";
-  const PAID_OUT = "Paid Out";
+OB.EAPM.OnChangeFunctions.ReceivedInPaidOutOnChange = OB.NewUI.newUiSignature((item, view, form, grid) => {
+  const RECEIVED_IN = "received_in";
+  const PAID_OUT = "paid_out";
 
   const itemName = item.name;
   const itemValue = item.getValue();
@@ -67,5 +68,5 @@ OB.EAPM.OnChangeFunctions.ReceivedInPaidOutOnChange = (item, view, form, grid) =
   if (itemName === PAID_OUT) {
     form.getItem(RECEIVED_IN).setValue(!itemValue);
   }
-};
+});
 })();

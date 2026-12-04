@@ -4,14 +4,11 @@
  * Loaded by the New UI (not by Classic) from this module's newui/manifest.json. The file runs once per
  * process dialog with the process script context in scope (OB, callAction, BigDecimal, ...). Functions
  * are registered under the names the Application Dictionary already references for Classic, or by
- * process/parameter identifier under OB.NewUI when the hook has no Classic name.
+ * process/parameter identifier under OB.NewUI when the hook has no Classic name. A function under a Classic
+ * name is wrapped with OB.NewUI.newUiSignature: it was written with the New UI arguments, not the Classic ones.
  *
  * Classic counterpart: ../js/return-material/ob-return-material.js
  */
-OB.NewUI = OB.NewUI || {};
-OB.NewUI.parameters = OB.NewUI.parameters || {};
-OB.NewUI.parameters["0AC32C93E78E47FBA10B62CB1AE72303"] = OB.NewUI.parameters["0AC32C93E78E47FBA10B62CB1AE72303"] || {};
-OB.NewUI.parameters.D18581DE288A4E3891A8F047355D1CE5 = OB.NewUI.parameters.D18581DE288A4E3891A8F047355D1CE5 || {};
 
 // RFC/RTV HQL Pick and Edit Lines (A2C19D0EF6594D14A64BC62E99A89CC3)
 (() => {
@@ -157,16 +154,10 @@ const orderSelectionChange = (grid, view, record, state) => {
     }
   );
 };
-OB.NewUI.parameters["0AC32C93E78E47FBA10B62CB1AE72303"].onGridLoad = (grid, view, parameters) => {
-  grid.setColumnValidator('returned', orderQtyValidate);
-  grid.setColumnValidator('returnedUOM', returnedUomValidate);
-  grid.onSelectionToggle((record, state) => {
-    orderSelectionChange(grid, view, record, state);
-  });
-};
-OB.NewUI.parameters.D18581DE288A4E3891A8F047355D1CE5.onGridLoad = (grid, view, parameters) => {
-  grid.onSelectionToggle((record, state) => {
-    orderSelectionChange(grid, view, record, state);
-  });
-};
+
+// Validators and selection function of the grids, bound by their Classic names from the dictionary.
+OB.RM = OB.RM || {};
+OB.RM.RMOrderQtyValidate = orderQtyValidate;
+OB.RM.RMReturnedUOMValidate = returnedUomValidate;
+OB.RM.RMOrderSelectionChange = (grid, record, state) => orderSelectionChange(grid, grid.view, record, state);
 })();

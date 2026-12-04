@@ -4,7 +4,8 @@
  * Loaded by the New UI (not by Classic) from this module's newui/manifest.json. The file runs once per
  * process dialog with the process script context in scope (OB, callAction, BigDecimal, ...). Functions
  * are registered under the names the Application Dictionary already references for Classic, or by
- * process/parameter identifier under OB.NewUI when the hook has no Classic name.
+ * process/parameter identifier under OB.NewUI when the hook has no Classic name. A function under a Classic
+ * name is wrapped with OB.NewUI.newUiSignature: it was written with the New UI arguments, not the Classic ones.
  *
  * Classic counterpart: ../../../../../web/js/productServices.js
  */
@@ -162,7 +163,7 @@ const quantityValidate = (item, validator, value, record) => {
   }
   return true;
 };
-OB.ProductServices.onLoadGrid = (grid, view, parameters) => {
+OB.ProductServices.onLoadGrid = OB.NewUI.newUiSignature((grid, view, parameters) => {
   grid.onSelectionToggle((record, state) => {
     grid.fireOnPause('selectionChanged' + record.id, () => {
       relatedQuantityOnSelect(view, record, state);
@@ -172,5 +173,5 @@ OB.ProductServices.onLoadGrid = (grid, view, parameters) => {
   grid.setColumnValidator('relatedQuantity', quantityValidate);
   updateTotalLinesAmount(view);
   updateServicePrice(view, null, null);
-};
+});
 })();

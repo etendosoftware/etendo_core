@@ -4,17 +4,18 @@
  * Loaded by the New UI (not by Classic) from this module's newui/manifest.json. The file runs once per
  * process dialog with the process script context in scope (OB, callAction, BigDecimal, ...). Functions
  * are registered under the names the Application Dictionary already references for Classic, or by
- * process/parameter identifier under OB.NewUI when the hook has no Classic name.
+ * process/parameter identifier under OB.NewUI when the hook has no Classic name. A function under a Classic
+ * name is wrapped with OB.NewUI.newUiSignature: it was written with the New UI arguments, not the Classic ones.
  *
  * Classic counterpart: ../../../../../web/js/validateCostingRuleProcess.js
  */
 OB.ValidateCostingRule = OB.ValidateCostingRule || {};
 
 // Validate Costing Rule (45ED6D0400FD42BEA9771C549A9AE8AB)
-OB.ValidateCostingRule.onLoad = async (process, view) => {
+OB.ValidateCostingRule.onLoad = OB.NewUI.newUiSignature(async (process, view) => {
   view.messageBar.setMessage("info", null, OB.I18N.getLabel("CostingRuleHelp"));
-};
-OB.ValidateCostingRule.onProcess = async (process, view) => {
+});
+OB.ValidateCostingRule.onProcess = OB.NewUI.newUiSignature(async (process, view) => {
   const PRECHECK_HANDLER = "org.openbravo.costing.CostingRuleProcessOnProcessHandler";
   const EXECUTE_HANDLER = "org.openbravo.costing.CostingRuleProcessActionHandler";
   view.messageBar.setMessage("info", null, OB.I18N.getLabel("CostingRuleHelp"));
@@ -34,4 +35,4 @@ OB.ValidateCostingRule.onProcess = async (process, view) => {
     return { severity: "info", text: "" };
   }
   return await runExecution();
-};
+});

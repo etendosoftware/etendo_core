@@ -4,7 +4,8 @@
  * Loaded by the New UI (not by Classic) from this module's newui/manifest.json. The file runs once per
  * process dialog with the process script context in scope (OB, callAction, BigDecimal, ...). Functions
  * are registered under the names the Application Dictionary already references for Classic, or by
- * process/parameter identifier under OB.NewUI when the hook has no Classic name.
+ * process/parameter identifier under OB.NewUI when the hook has no Classic name. A function under a Classic
+ * name is wrapped with OB.NewUI.newUiSignature: it was written with the New UI arguments, not the Classic ones.
  *
  * Classic counterpart: ../js/ob-aprm-findTransaction.js
  */
@@ -12,7 +13,7 @@ OB.APRM = OB.APRM || {};
 OB.APRM.FindTransactions = OB.APRM.FindTransactions || {};
 
 // Find Transactions to Match (154CB4F9274A479CB38A285E16984539)
-OB.APRM.FindTransactions.onProcess = async (process, view) => {
+OB.APRM.FindTransactions.onProcess = OB.NewUI.newUiSignature(async (process, view) => {
   const HIDE_POPUP_PROPERTY = 'APRM_MATCHSTATEMENT_HIDE_PARTIALMATCH_POPUP';
   const NO_RECORD_LABEL = 'APRM_SELECT_RECORD_ERROR';
   const SPLIT_CONFIRM_LABEL = 'APRM_SplitBankStatementLineConfirm';
@@ -68,4 +69,4 @@ OB.APRM.FindTransactions.onProcess = async (process, view) => {
     return { severity: 'error', text: '' };
   }
   return (await view.executeProcess())?.message;
-};
+});

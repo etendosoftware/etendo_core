@@ -4,7 +4,8 @@
  * Loaded by the New UI (not by Classic) from this module's newui/manifest.json. The file runs once per
  * process dialog with the process script context in scope (OB, callAction, BigDecimal, ...). Functions
  * are registered under the names the Application Dictionary already references for Classic, or by
- * process/parameter identifier under OB.NewUI when the hook has no Classic name.
+ * process/parameter identifier under OB.NewUI when the hook has no Classic name. A function under a Classic
+ * name is wrapped with OB.NewUI.newUiSignature: it was written with the New UI arguments, not the Classic ones.
  *
  * Classic counterpart: ../js/ob-aprm-addTransaction.js
  */
@@ -12,7 +13,7 @@ OB.APRM = OB.APRM || {};
 OB.APRM.AddTransaction = OB.APRM.AddTransaction || {};
 
 // Add Transaction (E68790A7B65F4D45AB35E2BAE34C1F39)
-OB.APRM.AddTransaction.onLoad = async (process, view) => {
+OB.APRM.AddTransaction.onLoad = OB.NewUI.newUiSignature(async (process, view) => {
   const bankStatementLineId = view.callerField.record.id;
   view.theForm.addField({
     name: 'bankStatementLineId',
@@ -23,8 +24,8 @@ OB.APRM.AddTransaction.onLoad = async (process, view) => {
     .getItem('ad_org_id_process')
     .setValue(view.theForm.getItem('ad_org_id').getValue());
   return { bankStatementLineId: bankStatementLineId };
-};
-OB.APRM.AddTransaction.onProcess = async (process, view) => {
+});
+OB.APRM.AddTransaction.onProcess = OB.NewUI.newUiSignature(async (process, view) => {
   const TYPE_DEPOSIT = 'BPD';
   const TYPE_WITHDRAWAL = 'BPW';
   const record = view.callerField && view.callerField.record;
@@ -91,8 +92,8 @@ OB.APRM.AddTransaction.onProcess = async (process, view) => {
     return { severity: 'error', text: '' };
   }
   return undefined;
-};
-OB.APRM.AddTransaction.trxTypeOnChangeFunction = (item, view, form, grid) => {
+});
+OB.APRM.AddTransaction.trxTypeOnChangeFunction = OB.NewUI.newUiSignature((item, view, form, grid) => {
   const TYPE_DEPOSIT = 'BPD';
   const TYPE_WITHDRAWAL = 'BPW';
   const value = item.getValue();
@@ -112,11 +113,11 @@ OB.APRM.AddTransaction.trxTypeOnChangeFunction = (item, view, form, grid) => {
     withdrawalamt.setDisabled(false);
     form.getItem('description').setValue('');
   }
-};
-OB.APRM.AddTransaction.trxDateOnChangeFunction = (item, view, form, grid) => {
+});
+OB.APRM.AddTransaction.trxDateOnChangeFunction = OB.NewUI.newUiSignature((item, view, form, grid) => {
   form.getItem('dateacct').setValue(item.getValue());
-};
-OB.APRM.AddTransaction.paymentOnChangeFunction = (item, view, form, grid) => {
+});
+OB.APRM.AddTransaction.paymentOnChangeFunction = OB.NewUI.newUiSignature((item, view, form, grid) => {
   const HANDLER =
     'org.openbravo.advpaymentmngt.actionHandler.AddTransactionOnChangePaymentActionHandler';
 
@@ -140,8 +141,8 @@ OB.APRM.AddTransaction.paymentOnChangeFunction = (item, view, form, grid) => {
     {},
     callback
   );
-};
-OB.APRM.AddTransaction.glitemOnChangeFunction = (item, view, form, grid) => {
+});
+OB.APRM.AddTransaction.glitemOnChangeFunction = OB.NewUI.newUiSignature((item, view, form, grid) => {
   const HANDLER =
     'org.openbravo.advpaymentmngt.actionHandler.GLItemTransactionActionHandler';
 
@@ -161,23 +162,16 @@ OB.APRM.AddTransaction.glitemOnChangeFunction = (item, view, form, grid) => {
     {},
     callback
   );
-};
-OB.APRM.AddTransaction.amtOnChangeFunction = (item, view, form, grid) => {
-// One Classic function serves several parameters: each parameter keeps its own New UI code.
-const byParameter = {
-"7B2AE9099ECB4CE9B80C665D7662FA03": (item, view, form, grid) => {
+});
+OB.APRM.AddTransaction.amtOnChangeFunction = OB.NewUI.newUiSignature((item, view, form, grid) => {
   if (form.getItem('trxtype').getValue() === 'BF') {
-    form.getItem('withdrawalamt').setValue(0);
+    if (item.name === 'depositamt') {
+      form.getItem('withdrawalamt').setValue(0);
+    } else if (item.name === 'withdrawalamt') {
+      form.getItem('depositamt').setValue(0);
+    }
   }
-},
-"AC203DDD5CF1459AA36DC7769ED15567": (item, view, form, grid) => {
-  if (form.getItem('trxtype').getValue() === 'BF') {
-    form.getItem('depositamt').setValue(0);
-  }
-},
-};
-return byParameter[item.paramId]?.(item, view, form, grid);
-};
-OB.APRM.AddTransaction.organizationOnChangeFunction = (item, view, form, grid) => {
+});
+OB.APRM.AddTransaction.organizationOnChangeFunction = OB.NewUI.newUiSignature((item, view, form, grid) => {
   form.getItem('ad_org_id_process').setValue(form.getItem('ad_org_id').getValue());
-};
+});

@@ -4,7 +4,8 @@
  * Loaded by the New UI (not by Classic) from this module's newui/manifest.json. The file runs once per
  * process dialog with the process script context in scope (OB, callAction, BigDecimal, ...). Functions
  * are registered under the names the Application Dictionary already references for Classic, or by
- * process/parameter identifier under OB.NewUI when the hook has no Classic name.
+ * process/parameter identifier under OB.NewUI when the hook has no Classic name. A function under a Classic
+ * name is wrapped with OB.NewUI.newUiSignature: it was written with the New UI arguments, not the Classic ones.
  *
  * Classic counterpart: ../js/ob-aprm-matchStatement.js
  */
@@ -15,7 +16,17 @@ OB.NewUI.parameters = OB.NewUI.parameters || {};
 OB.NewUI.parameters["4EDC18E376BB4EEB937AE1F1EF4EB8B1"] = OB.NewUI.parameters["4EDC18E376BB4EEB937AE1F1EF4EB8B1"] || {};
 
 // Match Statement (86F0B1EBE2BC48E3ACF458768D14CC99)
-OB.APRM.MatchStatement.onLoad = async (process, view) => {
+(() => {
+// Selection function of the Match Statement grid (AD_Tab.EM_OBUIAPP_Selection), bound by its Classic name: it
+// recomputes the visibility of Unmatch Selected with the function the grid's onGridLoad leaves on the grid.
+OB.APRM = OB.APRM || {};
+OB.APRM.MatchStatement = OB.APRM.MatchStatement || {};
+OB.APRM.MatchStatement.selectionChanged = (grid, record, state) => {
+  if (grid.refreshUnmatchVisibility) {
+    grid.refreshUnmatchVisibility();
+  }
+};
+OB.APRM.MatchStatement.onLoad = OB.NewUI.newUiSignature(async (process, view) => {
   const UNMATCH_BUTTON_VALUE = 'UN';
   const UNMATCH_HANDLER =
     'org.openbravo.advpaymentmngt.actionHandler.UnMatchSelectedTransactionsActionHandler';
@@ -126,15 +137,15 @@ OB.APRM.MatchStatement.onLoad = async (process, view) => {
   });
 
   isc.confirm(OB.I18N.getLabel('APRM_AlgorithmConfirm'), runAlgorithm);
-};
-OB.APRM.MatchStatement.onProcess = async (process, view) => {
+});
+OB.APRM.MatchStatement.onProcess = OB.NewUI.newUiSignature(async (process, view) => {
   return undefined;
-};
-OB.APRM.MatchStatement.onRefresh = (view) => {
+});
+OB.APRM.MatchStatement.onRefresh = OB.NewUI.newUiSignature((view) => {
   const grid = view.theForm.getItem('match_statement').canvas.viewGrid;
   grid.invalidateCache();
   view.theForm.redraw();
-};
+});
 OB.NewUI.parameters["4EDC18E376BB4EEB937AE1F1EF4EB8B1"].onGridLoad = (grid, view, parameters) => {
   const FIND_PROCESS_ID = '154CB4F9274A479CB38A285E16984539';
   const ADD_PROCESS_ID = 'E68790A7B65F4D45AB35E2BAE34C1F39';
@@ -253,10 +264,10 @@ OB.NewUI.parameters["4EDC18E376BB4EEB937AE1F1EF4EB8B1"].onGridLoad = (grid, view
     };
   });
 
-  grid.onSelectionToggle(function(record, state) {
-    refreshUnmatchVisibility();
-  });
+  // The selection function of the tab (OB.APRM.MatchStatement.selectionChanged) reads it from the grid.
+  grid.refreshUnmatchVisibility = refreshUnmatchVisibility;
 
   // Classic recomputes the Unmatch Selected visibility whenever the grid redraws its rows.
   refreshUnmatchVisibility();
 };
+})();
