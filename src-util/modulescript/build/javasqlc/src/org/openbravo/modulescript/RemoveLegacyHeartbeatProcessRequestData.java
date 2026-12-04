@@ -14,6 +14,9 @@ import org.openbravo.data.UtilSql;
 import org.openbravo.database.SessionInfo;
 import java.util.*;
 
+/**
+SQLC helper methods used by the legacy Heartbeat process request cleanup.
+ */
 @SuppressWarnings("serial")
 class RemoveLegacyHeartbeatProcessRequestData implements FieldProvider {
 static Logger log4j = LogManager.getLogger();
@@ -33,10 +36,16 @@ static Logger log4j = LogManager.getLogger();
    }
  }
 
+/**
+Placeholder method required by SQLC to generate the helper class.
+ */
   public static RemoveLegacyHeartbeatProcessRequestData[] select(ConnectionProvider connectionProvider)    throws ServletException {
     return select(connectionProvider, 0, 0);
   }
 
+/**
+Placeholder method required by SQLC to generate the helper class.
+ */
   public static RemoveLegacyHeartbeatProcessRequestData[] select(ConnectionProvider connectionProvider, int firstRegister, int numberRegisters)    throws ServletException {
     String strSql = "";
     strSql = strSql + 
@@ -94,6 +103,9 @@ static Logger log4j = LogManager.getLogger();
     return(objectRemoveLegacyHeartbeatProcessRequestData);
   }
 
+/**
+Deletes scheduler-based process requests for the legacy Heartbeat process.
+ */
   public static int deleteLegacyRequests(ConnectionProvider connectionProvider)    throws ServletException {
     String strSql = "";
     strSql = strSql + 
@@ -133,6 +145,9 @@ static Logger log4j = LogManager.getLogger();
     return(updateCount);
   }
 
+/**
+Checks whether the cleanup module script has already been executed.
+ */
   public static boolean isModuleScriptExecuted(ConnectionProvider connectionProvider)    throws ServletException {
     String strSql = "";
     strSql = strSql + 
@@ -176,6 +191,9 @@ static Logger log4j = LogManager.getLogger();
     return(boolReturn);
   }
 
+/**
+Marks the cleanup module script as executed to keep it idempotent.
+ */
   public static int createPreference(ConnectionProvider connectionProvider)    throws ServletException {
     String strSql = "";
     strSql = strSql + 
