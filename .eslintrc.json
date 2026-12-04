@@ -102,8 +102,8 @@
             "message": ".findIndex(...) is a SmartClient method: use the native array.findIndex((item) => item.property === value)"
           },
           {
-            "selector": "MemberExpression[object.name='isc']:not([property.name=/^(confirm|ask|warn|say|OBMessageBar)$/])",
-            "message": "the New UI offers only isc.confirm, isc.ask, isc.warn, isc.say, isc.OBMessageBar: the rest is SmartClient"
+            "selector": "MemberExpression[object.name='isc']:not([property.name=/^(confirm|ask|warn|say|OBMessageBar|isA|addProperties|clone|shallowClone|showPrompt|clearPrompt)$/])",
+            "message": "the New UI offers only isc.confirm, isc.ask, isc.warn, isc.say, isc.OBMessageBar, isc.isA, isc.addProperties, isc.clone, isc.shallowClone, isc.showPrompt, isc.clearPrompt: the rest is SmartClient"
           }
         ]
       }
