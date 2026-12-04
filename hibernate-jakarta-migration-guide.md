@@ -156,6 +156,44 @@ Etendo 27 is Jakarta EE (Servlet 6). It compiles on any Tomcat, but the webapp *
 
 ---
 
+### E7. Precompiled module scripts and build validations must be recompiled
+
+**When it breaks:** Runtime (`install` / `update.database`) · **When:** Post · **How:** Assisted
+
+Module scripts (`src-util/modulescript`) and build validations (`src-util/buildvalidation`) run from their compiled classes in `build/classes`. If those `.class` files are committed to the repository or shipped inside the module package, `install` and `update.database` run them **as they are** and do not compile them again. Classes compiled for Etendo 26 still reference `javax.*`, usually `javax.servlet.ServletException`, which is in every Sqlc-generated `*Data` class.
+
+Nothing fails at compile time, and the source may already be migrated. The build fails later, when the scripts run:
+
+```text
+src-db/database/build.xml:178: java.lang.NoClassDefFoundError: javax/servlet/ServletException
+```
+
+#### How to migrate
+
+1. Find the compiled classes in your module that still reference `javax`:
+
+    ```bash
+    git ls-files '*.class' | while read f; do
+      grep -qaE 'javax/(servlet|xml/bind|enterprise|inject)' "$f" && echo "$f"
+    done
+    ```
+
+2. Recompile them from source on Etendo 27 with Java 17. Delete the old classes first: the Ant `javac` task skips classes that look newer than their sources.
+
+    ```bash
+    git ls-files -z 'src-util/*/build/classes/*.class' | xargs -0 rm -f
+    ./gradlew compile.modulescript compile.buildvalidation -Dmodule=<your.module.javapackage>
+    ```
+
+    `compile.buildvalidation` fails with `srcdir ... does not exist` when the module has no build validations. That is expected.
+
+3. Commit the regenerated classes.
+
+!!! warning "Classes without source"
+    A class whose source is gone cannot be recompiled. Do not delete it: it may still be needed. Convert it with a bytecode tool that maps `javax` to `jakarta`, such as the [Apache Tomcat migration tool for Jakarta EE](https://tomcat.apache.org/download-migration.cgi), and check that it still runs.
+
+---
+
 ## Changes
 
 ### 1. `org.hibernate.criterion.Restrictions` → `org.openbravo.dal.service.Restrictions`
