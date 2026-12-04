@@ -139,7 +139,7 @@ public class ReactivateOrderWithReservationTest extends WeldBaseTest {
   @Test
   public void reactivateOrderWithReservationAndNoDeliveries() {
     Order order = createCompletedOrder("RAR - 001", StockReservationTestUtils.AUTOMATIC_RESERVATION);
-    assertNotNull("The order should have a reservation", StockReservationTestUtils.findReservationForOrder(order));
+    findReservation(order);
 
     reactivate(order);
 
@@ -191,8 +191,7 @@ public class ReactivateOrderWithReservationTest extends WeldBaseTest {
     Order order = createCompletedOrder("RAR - 004", StockReservationTestUtils.AUTOMATIC_RESERVATION);
     createAndProcessShipment(order);
 
-    Reservation reservation = StockReservationTestUtils.findReservationForOrder(order);
-    assertNotNull("The order should have a reservation", reservation);
+    Reservation reservation = findReservation(order);
     OBDal.getInstance().refresh(reservation);
     assertTrue("The reservation should have released quantity",
         reservation.getReleased().compareTo(BigDecimal.ZERO) > 0);
@@ -206,8 +205,7 @@ public class ReactivateOrderWithReservationTest extends WeldBaseTest {
   @Test
   public void deleteLineRemovesCompletedReservation() {
     Order order = createCompletedOrder("RAR - 005", StockReservationTestUtils.AUTOMATIC_RESERVATION);
-    Reservation reservation = StockReservationTestUtils.findReservationForOrder(order);
-    assertNotNull("The order should have a reservation", reservation);
+    Reservation reservation = findReservation(order);
     assertEquals(StockReservationTestUtils.COMPLETED, reservation.getRESStatus());
 
     assertDeletingLineRemovesReservation(order);
@@ -275,11 +273,19 @@ public class ReactivateOrderWithReservationTest extends WeldBaseTest {
   }
 
   /**
+   * Returns the reservation of the order, checking that it exists.
+   */
+  private Reservation findReservation(Order order) {
+    Reservation reservation = StockReservationTestUtils.findReservationForOrder(order);
+    assertNotNull("The order should have a reservation", reservation);
+    return reservation;
+  }
+
+  /**
    * Executes the given action on the reservation of the order and checks the resulting status.
    */
   private void moveReservation(Order order, String action, String expectedStatus) {
-    Reservation reservation = StockReservationTestUtils.findReservationForOrder(order);
-    assertNotNull("The order should have a reservation", reservation);
+    Reservation reservation = findReservation(order);
     ReservationUtils.processReserve(reservation, action);
     OBDal.getInstance().refresh(reservation);
     assertEquals(expectedStatus, reservation.getRESStatus());
