@@ -40,6 +40,7 @@ import org.openbravo.base.provider.OBProvider;
 import org.openbravo.base.weld.WeldUtils;
 import org.openbravo.base.weld.test.WeldBaseTest;
 import org.openbravo.client.kernel.RequestContext;
+import org.openbravo.dal.service.OBCriteria;
 import org.openbravo.dal.service.OBDal;
 import org.openbravo.materialmgmt.ReservationUtils;
 import org.openbravo.model.ad.domain.Preference;
@@ -55,20 +56,30 @@ import org.openbravo.test.materialMgmt.invoiceFromShipment.TestUtils;
 import org.openbravo.test.utils.Utils;
 
 /**
- * Tests the validations added to the Re-activate action of C_ORDER_POST1: a Sales Order cannot be
- * reactivated if any of its lines has deliveries, or if any of its stock reservations is closed.
+ * Tests the behavior of the Re-activate action of a Sales Order regarding its deliveries and stock
+ * reservations:
+ * <ul>
+ * <li>A Sales Order can be reactivated even if it has been delivered, as long as none of its
+ * reservations has released quantity.</li>
+ * <li>Voiding a shipment of a reactivated order does not leave reserved quantity in its lines.</li>
+ * <li>Deleting a line of a reactivated order removes its Completed, On Hold or Closed reservations,
+ * but not the Draft ones.</li>
+ * </ul>
  * <p>
  * Completing an order commits it (and its reservation), so each created order is tracked and
- * removed in {@link #cleanUp()}. Shipments and reactivation attempts are rolled back.
+ * removed in {@link #cleanUp()}. Shipments, reactivations and line deletions are rolled back.
  */
 public class ReactivateOrderWithReservationTest extends WeldBaseTest {
 
   private static final String ORDER_POST_PROCEDURE = "c_order_post1";
   private static final String COMPLETE_SHIPMENT_ACTION = "CO";
+  private static final String VOID_SHIPMENT_ACTION = "RC";
   private static final String CLOSE_RESERVATION = "CL";
+  private static final String HOLD_RESERVATION = "HO";
   private static final String SHIPMENT_MOVEMENT_TYPE = "C-";
-  private static final String MSG_DELIVERIES = "ReactivateOrderWithDeliveries";
-  private static final String MSG_CLOSED_RESERVATIONS = "ReactivateOrderWithClosedReservations";
+  private static final String NO_RESERVATION = null;
+  private static final String MSG_RELEASED_RESERVATIONS = "ReactivateOrderWithReleasedReservations";
+  private static final String MSG_DELETE_RELATED_RESERVATION = "DeleteRelatedReservation";
   private static final BigDecimal ORDERED_QTY = BigDecimal.TEN;
   private final List<String> createdOrderIds = new ArrayList<>();
 
@@ -122,12 +133,12 @@ public class ReactivateOrderWithReservationTest extends WeldBaseTest {
   }
 
   /**
-   * A completed Sales Order with an active reservation and no deliveries can still be reactivated.
+   * A completed Sales Order with an active reservation and no deliveries can be reactivated.
    * C_ORDER_POST1 leaves a reactivated order in Draft status.
    */
   @Test
   public void reactivateOrderWithReservationAndNoDeliveries() {
-    Order order = createCompletedOrder("RAR - 001");
+    Order order = createCompletedOrder("RAR - 001", StockReservationTestUtils.AUTOMATIC_RESERVATION);
     assertNotNull("The order should have a reservation", StockReservationTestUtils.findReservationForOrder(order));
 
     reactivate(order);
@@ -136,38 +147,167 @@ public class ReactivateOrderWithReservationTest extends WeldBaseTest {
   }
 
   /**
-   * A completed Sales Order with a completed Goods Shipment cannot be reactivated.
+   * A delivered Sales Order without reservations can be reactivated, as there is no consumed
+   * reservation that would prevent its lines from being removed.
    */
   @Test
-  public void reactivateOrderWithDeliveriesFails() {
-    Order order = createCompletedOrder("RAR - 002");
+  public void reactivateDeliveredOrderWithoutReservation() {
+    Order order = createCompletedOrder("RAR - 002", NO_RESERVATION);
     createAndProcessShipment(order);
 
-    assertReactivationFails(order, MSG_DELIVERIES);
+    reactivate(order);
+
+    assertEquals(StockReservationTestUtils.DRAFT, order.getDocumentStatus());
   }
 
   /**
-   * A completed Sales Order whose reservation has been closed cannot be reactivated.
+   * Voiding the shipment of a reactivated order must not leave reserved quantity in the order line,
+   * otherwise the line could not be deleted.
    */
   @Test
-  public void reactivateOrderWithClosedReservationFails() {
-    Order order = createCompletedOrder("RAR - 004");
-    Reservation reservation = StockReservationTestUtils.findReservationForOrder(order);
-    assertNotNull("The order should have a reservation", reservation);
+  public void voidShipmentOfReactivatedOrderKeepsReservedQtyAtZero() {
+    Order order = createCompletedOrder("RAR - 003", NO_RESERVATION);
+    ShipmentInOut shipment = createAndProcessShipment(order);
+    reactivate(order);
 
-    ReservationUtils.processReserve(reservation, CLOSE_RESERVATION);
-    OBDal.getInstance().refresh(reservation);
-    assertEquals(CLOSE_RESERVATION, reservation.getRESStatus());
+    voidShipment(shipment);
 
-    assertReactivationFails(order, MSG_CLOSED_RESERVATIONS);
+    OrderLine line = order.getOrderLineList().get(0);
+    OBDal.getInstance().refresh(line);
+    assertEquals("The line should have no reserved quantity", 0,
+        line.getReservedQuantity().compareTo(BigDecimal.ZERO));
+    assertEquals("The line should have no delivered quantity", 0,
+        line.getDeliveredQuantity().compareTo(BigDecimal.ZERO));
+
+    deleteFirstLine(order);
   }
 
   /**
-   * Creates a Sales Order with automatic reservation and completes it.
+   * A Sales Order whose reservation has released quantity, as it has been consumed by a delivery,
+   * cannot be reactivated.
    */
-  private Order createCompletedOrder(String docNo) {
+  @Test
+  public void reactivateOrderWithReleasedReservationFails() {
+    Order order = createCompletedOrder("RAR - 004", StockReservationTestUtils.AUTOMATIC_RESERVATION);
+    createAndProcessShipment(order);
+
+    Reservation reservation = StockReservationTestUtils.findReservationForOrder(order);
+    assertNotNull("The order should have a reservation", reservation);
+    OBDal.getInstance().refresh(reservation);
+    assertTrue("The reservation should have released quantity",
+        reservation.getReleased().compareTo(BigDecimal.ZERO) > 0);
+
+    assertReactivationFails(order, MSG_RELEASED_RESERVATIONS);
+  }
+
+  /**
+   * Deleting a line of a reactivated order removes its Completed reservation.
+   */
+  @Test
+  public void deleteLineRemovesCompletedReservation() {
+    Order order = createCompletedOrder("RAR - 005", StockReservationTestUtils.AUTOMATIC_RESERVATION);
+    Reservation reservation = StockReservationTestUtils.findReservationForOrder(order);
+    assertNotNull("The order should have a reservation", reservation);
+    assertEquals(StockReservationTestUtils.COMPLETED, reservation.getRESStatus());
+
+    assertDeletingLineRemovesReservation(order);
+  }
+
+  /**
+   * Deleting a line of a reactivated order removes its On Hold reservation.
+   */
+  @Test
+  public void deleteLineRemovesOnHoldReservation() {
+    Order order = createCompletedOrder("RAR - 006", StockReservationTestUtils.AUTOMATIC_RESERVATION);
+    moveReservation(order, HOLD_RESERVATION, HOLD_RESERVATION);
+
+    assertDeletingLineRemovesReservation(order);
+  }
+
+  /**
+   * Closed reservations without released quantity do not prevent the reactivation of the order, and
+   * deleting the line removes them.
+   */
+  @Test
+  public void deleteLineRemovesClosedReservation() {
+    Order order = createCompletedOrder("RAR - 007", StockReservationTestUtils.AUTOMATIC_RESERVATION);
+    moveReservation(order, CLOSE_RESERVATION, CLOSE_RESERVATION);
+
+    assertDeletingLineRemovesReservation(order);
+  }
+
+  /**
+   * Reservations in Draft status are not removed when the line is deleted: the user has to delete
+   * them explicitly, and the database informs about it.
+   */
+  @Test
+  public void deleteLineKeepsBlockedByDraftReservation() {
+    Order order = createCompletedOrder("RAR - 008", StockReservationTestUtils.AUTOMATIC_RESERVATION);
+    reactivate(order);
+    Reservation reservation = StockReservationTestUtils.findReservationForOrder(order);
+    ReservationUtils.processReserve(reservation, StockReservationTestUtils.REACTIVATE);
+    OBDal.getInstance().refresh(reservation);
+    assertEquals(StockReservationTestUtils.DRAFT, reservation.getRESStatus());
+
+    try {
+      deleteFirstLine(order);
+    } catch (Exception e) {
+      assertTrue("Unexpected error: " + e.getMessage() + " (expected " + MSG_DELETE_RELATED_RESERVATION + ")",
+          messageChainContains(e, MSG_DELETE_RELATED_RESERVATION));
+      return;
+    }
+    fail("The line deletion should have failed with " + MSG_DELETE_RELATED_RESERVATION);
+  }
+
+  /**
+   * Reactivates the order and deletes its line, checking that the reservation of the line is
+   * removed along with it.
+   */
+  private void assertDeletingLineRemovesReservation(Order order) {
+    String lineId = order.getOrderLineList().get(0).getId();
+    assertEquals("The line should have one reservation", 1, countReservations(lineId));
+
+    reactivate(order);
+    assertEquals(StockReservationTestUtils.DRAFT, order.getDocumentStatus());
+    deleteFirstLine(order);
+
+    assertEquals("The reservation should be removed with the line", 0, countReservations(lineId));
+  }
+
+  /**
+   * Executes the given action on the reservation of the order and checks the resulting status.
+   */
+  private void moveReservation(Order order, String action, String expectedStatus) {
+    Reservation reservation = StockReservationTestUtils.findReservationForOrder(order);
+    assertNotNull("The order should have a reservation", reservation);
+    ReservationUtils.processReserve(reservation, action);
+    OBDal.getInstance().refresh(reservation);
+    assertEquals(expectedStatus, reservation.getRESStatus());
+  }
+
+  private int countReservations(String orderLineId) {
+    OBCriteria<Reservation> criteria = OBDal.getInstance().createCriteria(Reservation.class);
+    criteria.add(Restrictions.eq(Reservation.PROPERTY_SALESORDERLINE + ".id", orderLineId));
+    return criteria.count();
+  }
+
+  /**
+   * Deletes the first line of the order through the DAL, which executes the event handlers and the
+   * database triggers associated with the deletion.
+   */
+  private void deleteFirstLine(Order order) {
+    OrderLine line = order.getOrderLineList().get(0);
+    order.getOrderLineList().remove(line);
+    OBDal.getInstance().remove(line);
+    OBDal.getInstance().flush();
+  }
+
+  /**
+   * Creates a Sales Order with the given reservation type for its line and completes it.
+   */
+  private Order createCompletedOrder(String docNo, String reservationType) {
     Order order = createOrder(docNo, StockReservationTestUtils.DRAFT, StockReservationTestUtils.COMPLETED, ORDERED_QTY,
-        StockReservationTestUtils.TAX_ID, StockReservationTestUtils.AUTOMATIC_RESERVATION);
+        StockReservationTestUtils.TAX_ID, reservationType);
     createdOrderIds.add(order.getId());
     processOrder(order.getId(), StockReservationTestUtils.COMPLETED);
     order = OBDal.getInstance().get(Order.class, order.getId());
@@ -262,6 +402,18 @@ public class ReactivateOrderWithReservationTest extends WeldBaseTest {
     assertEquals(StockReservationTestUtils.COMPLETED, shipment.getDocumentStatus());
     OBDal.getInstance().refresh(order);
     return shipment;
+  }
+
+  /**
+   * Voids a completed Goods Shipment.
+   */
+  private void voidShipment(ShipmentInOut shipment) {
+    shipment.setDocumentAction(VOID_SHIPMENT_ACTION);
+    OBDal.getInstance().save(shipment);
+    OBDal.getInstance().flush();
+
+    TestUtils.processShipmentReceipt(shipment);
+    OBDal.getInstance().refresh(shipment);
   }
 
   /**
