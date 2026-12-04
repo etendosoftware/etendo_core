@@ -70,7 +70,7 @@
         <onCreateDefault/>
       </column>
       <column name="ISCUSTOMER" primaryKey="false" required="true" type="CHAR" size="1" autoIncrement="false">
-        <default><![CDATA[Y]]></default>
+        <default><![CDATA[N]]></default>
         <onCreateDefault/>
       </column>
       <column name="ISEMPLOYEE" primaryKey="false" required="true" type="CHAR" size="1" autoIncrement="false">

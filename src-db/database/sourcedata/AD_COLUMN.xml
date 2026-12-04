@@ -49641,7 +49641,7 @@ Usually, company's internal identifiers for various records (products, customers
 <!--2916-->  <AD_TABLE_ID><![CDATA[291]]></AD_TABLE_ID>
 <!--2916-->  <AD_REFERENCE_ID><![CDATA[20]]></AD_REFERENCE_ID>
 <!--2916-->  <FIELDLENGTH><![CDATA[1]]></FIELDLENGTH>
-<!--2916-->  <DEFAULTVALUE><![CDATA[Y]]></DEFAULTVALUE>
+<!--2916-->  <DEFAULTVALUE><![CDATA[N]]></DEFAULTVALUE>
 <!--2916-->  <ISKEY><![CDATA[N]]></ISKEY>
 <!--2916-->  <ISPARENT><![CDATA[N]]></ISPARENT>
 <!--2916-->  <ISMANDATORY><![CDATA[Y]]></ISMANDATORY>
