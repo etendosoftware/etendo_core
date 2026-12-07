@@ -1,37 +1,43 @@
 /*
- * New UI implementation of the client logic of: Funds Transfer.
+ * New UI adaptation of the client logic of: Funds Transfer.
  *
  * Loaded by the New UI (not by Classic) from this module's newui/manifest.json. The file runs once per
- * process dialog with the process script context in scope (OB, callAction, BigDecimal, ...). Functions
- * are registered under the names the Application Dictionary already references for Classic, or by
- * process/parameter identifier under OB.NewUI when the hook has no Classic name. A function under a Classic
- * name is wrapped with OB.NewUI.newUiSignature: it was written with the New UI arguments, not the Classic ones.
+ * process dialog with the process script context in scope (OB, BigDecimal, isc, ...). The functions keep the
+ * names the Application Dictionary references for Classic, which calls them with the Classic arguments. The New UI
+ * offers every member they use, so the code is the Classic one.
  *
  * Classic counterpart: ../js/ob-aprm-fundsTransfer.js
  */
 OB.APRM = OB.APRM || {};
-OB.APRM.FundsTranfer = OB.APRM.FundsTranfer || {};
 
-// Funds Transfer (CC73C4845CDC487395804946EACB225F)
-OB.APRM.FundsTranfer.onLoad = OB.NewUI.newUiSignature(async (process, view) => {
-  const label = OB.I18N.getLabel('FundsTransfer');
-  view.theForm.getItem('description').setValue(label);
-});
-OB.APRM.FundsTranfer.depositToOnChange = OB.NewUI.newUiSignature((item, view, form, grid) => {
-  const HANDLER =
-    'org.openbravo.advpaymentmngt.actionHandler.FundsTransferOnChangeDepositToActionHandler';
+OB.APRM.FundsTranfer = {
+  depositToOnChange: function(item, view, form, grid) {
+    // the callback called after the server side call returns
+    var callback = function(response, data, request) {
+      var currencyTo = form.getItem('c_currency_to_id');
+      if (!currencyTo.valueMap) {
+        currencyTo.valueMap = {};
+      }
+      currencyTo.valueMap[data.currencyID] = data.currencyISO;
+      currencyTo.setValue(data.currencyID);
 
-  const callback = (response, data) => {
-    if (!data || !data.currencyID) {
-      return;
-    }
-    const currencyTo = form.getItem('c_currency_to_id');
-    currencyTo.setValueFromRecord({
-      id: data.currencyID,
-      _identifier: data.currencyISO
-    });
-    form.redraw();
-  };
+      // redraw popup after field change to update display logic
+      form.redraw();
+    };
+    // do a server side call and on return call the callback
+    OB.RemoteCallManager.call(
+      'org.openbravo.advpaymentmngt.actionHandler.FundsTransferOnChangeDepositToActionHandler',
+      {
+        accountID: item.getValue()
+      },
+      {},
+      callback
+    );
+  },
+  onLoad: function(view) {
+    var form = view.theForm,
+      description = form.getItem('description');
 
-  OB.RemoteCallManager.call(HANDLER, { accountID: item.getValue() }, {}, callback);
-});
+    description.setValue(OB.I18N.getLabel('FundsTransfer'));
+  }
+};

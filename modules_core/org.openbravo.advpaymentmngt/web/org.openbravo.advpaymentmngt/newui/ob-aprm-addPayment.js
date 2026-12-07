@@ -123,6 +123,8 @@ AP.recalcDisplayLogicOrReadOnlyLogic = (form, view, affectedParams) => {
   const thisview = view;
   const creditUseGrid = AP.grid(form, 'credit_to_use');
   params.context = view.getContextInfo();
+  // Classic adds the window of the launching tab.
+  params.context.inpwindowId = form.paramWindow.parentWindow.windowId;
   delete params.context.order_invoice;
   delete params.context.credit_to_use;
   delete params.context.glitem;
@@ -243,15 +245,17 @@ AP.paymentMethodMulticurrency = (view, form, recalcConvRate) => {
   }, {}, callback);
 };
 
+// Classic asks the selector for its actions again (they depend on the financial account and the payment method) and
+// selects the only one available.
 AP.checkSingleActionAvailable = (form) => {
   const documentAction = form.getItem('document_action');
-  const options = documentAction.getValueMap();
-  if (options && options.length === 1) {
-    const opt = options[0];
-    documentAction.setValueFromRecord({ id: opt.id || opt.value, _identifier: opt.label });
-  } else {
-    documentAction.clearValue();
-  }
+  documentAction.fetchData((item, dsResponse, data) => {
+    if (dsResponse.totalRows === 1) {
+      item.setValueFromRecord(data[0]);
+    } else {
+      item.clearValue();
+    }
+  });
 };
 
 AP.updateInvOrderTotal = (form, grid) => {
@@ -493,6 +497,8 @@ AP.distributeAmount = (view, form, onActualPaymentChange) => {
     if (amount.compareTo(negativeamt.negate()) > 0 && (onActualPaymentChange || payment)) {
       amount = amount.add(negativeamt);
     }
+    // do not distribute again when the selection function runs for the rows selected here (Classic)
+    orderInvoice.preventDistributingOnSelectionChanged = true;
     for (let i = 0; i < total; i++) {
       const row = orderInvoiceData[i];
       if (!row || typeof row !== 'object' || Object.keys(row).length === 0) continue;
@@ -544,6 +550,7 @@ AP.distributeAmount = (view, form, onActualPaymentChange) => {
         orderInvoice.setEditValue(i, 'amount', num('0'));
       }
     }
+    delete orderInvoice.preventDistributingOnSelectionChanged;
     AP.updateActualExpected(form, view);
   }
   // Classic #866: with an amount left over a grid that is not fully loaded, ask for its next page; its arrival
@@ -594,10 +601,17 @@ AP.doSelectionChanged = (record, state, view) => {
       orderInvoice.setEditValue(orderInvoice.getRecordIndex(record), 'amount', num(outstandingAmount.toString()));
     }
   }
-  AP.updateInvOrderTotal(form, orderInvoice);
-  AP.updateActualExpected(form, view);
-  AP.updateDifference(form, view);
-  AP.applyBankAmountToConverted(form);
+  // Classic: on select all, the totals are computed once, for the last row.
+  if (
+    !orderInvoice.obaprmAllRecordsSelectedByUser ||
+    orderInvoice.getRecordIndex(record) === orderInvoice.getTotalRows() - 1
+  ) {
+    AP.updateInvOrderTotal(form, orderInvoice);
+    AP.updateActualExpected(form, view);
+    AP.updateDifference(form, view);
+    AP.applyBankAmountToConverted(form);
+    delete orderInvoice.obaprmAllRecordsSelectedByUser;
+  }
 };
 
 AP.doSelectionChangedCredit = (record, state, view) => {
@@ -744,16 +758,35 @@ AP.refetchOrderInvoiceGrid = (form) => {
   ordinvgrid.invalidateCache();
 };
 
+// Classic selectionChanged / selectionChangedCredit of the grids: skipped while the script itself selects rows
+// (preventDistributingOnSelectionChanged), paused per row, and a select all or clear all (Classic
+// userSelectAllRecords / deselectAllRecords overrides) computes the totals once.
+AP.selectionFunction = (grid, pauseId, apply) => (record, state, info) => {
+  if (grid.preventDistributingOnSelectionChanged) {
+    return;
+  }
+  if (info && info.bulk) {
+    grid.obaprmAllRecordsSelectedByUser = true;
+  }
+  grid.fireOnPause(pauseId + record.id, () => apply(record, state), 200);
+};
+
 AP.registerGridHooks = (grid, paramName, view) => {
   if (paramName === 'order_invoice') {
-    grid.onSelectionToggle((record, state) => AP.doSelectionChanged(record, state, view));
+    grid.onSelectionToggle(
+      AP.selectionFunction(grid, 'selectionChanged', (record, state) => AP.doSelectionChanged(record, state, view))
+    );
     grid.setColumnOnChange('amount', (item, v, form, g) => AP.orderInvoiceAmountOnChange(item, view, form, g));
     grid.setColumnValidator('amount', (item, validator, value, record) => AP.orderInvoiceGridValidation(item, validator, value, record));
   } else if (paramName === 'glitem') {
     grid.setColumnOnChange('received_in', (item, v, form, g) => AP.glItemAmountOnChange(item, view, form, g));
     grid.setColumnOnChange('paid_out', (item, v, form, g) => AP.glItemAmountOnChange(item, view, form, g));
   } else if (paramName === 'credit_to_use') {
-    grid.onSelectionToggle((record, state) => AP.doSelectionChangedCredit(record, state, view));
+    grid.onSelectionToggle(
+      AP.selectionFunction(grid, 'selectionChangedCredit', (record, state) =>
+        AP.doSelectionChangedCredit(record, state, view)
+      )
+    );
     grid.setColumnOnChange('paymentAmount', (item, v, form, g) => AP.updateCreditOnChange(item, view, form, g));
     grid.setColumnValidator('paymentAmount', (item, validator, value, record) => AP.creditValidation(item, validator, value, record));
   }
@@ -805,7 +838,7 @@ OB.APRM.AddPayment.onLoad = OB.NewUI.newUiSignature(async (process, view) => {
   form._overpaymentOriginalValueMap = original;
 
   if (issotrx) {
-    form.focusInItem('reference_no');
+    form.focusInItem(form.getItem('actual_payment'));
   }
 });
 OB.APRM.AddPayment.onProcess = OB.NewUI.newUiSignature(async (process, view) => {
@@ -1000,10 +1033,7 @@ OB.APRM.AddPayment.receivedFromOnChange = OB.NewUI.newUiSignature((item, view, f
         if (data.paymentMethodId !== '') {
           const paymentMethodItem = form.getItem('fin_paymentmethod_id');
           paymentMethodItem.setValueFromRecord({ id: data.paymentMethodId, _identifier: data.paymentMethodName });
-          AP.paymentMethodMulticurrency(view, form, true);
-          AP.checkSingleActionAvailable(form);
-          AP.refetchOrderInvoiceGrid(form);
-          AP.recalcDisplayLogicOrReadOnlyLogic(form, view, ['c_currency_id_readonly_logic']);
+          OB.APRM.AddPayment.paymentMethodOnChange(paymentMethodItem, view, form, grid);
         }
       }
     );
@@ -1011,11 +1041,16 @@ OB.APRM.AddPayment.receivedFromOnChange = OB.NewUI.newUiSignature((item, view, f
   }
 });
 OB.APRM.AddPayment.paymentMethodOnChange = OB.NewUI.newUiSignature((item, view, form, grid) => {
+  const ordinvgrid = AP.grid(form, 'order_invoice');
+  // Classic filters the documents by the payment method in the grid's Payment Method column filter.
+  const defaultFilter = ordinvgrid.filterEditor.getEditForm().getValues();
+  defaultFilter.paymentMethodName = item.getElementValue();
   AP.paymentMethodMulticurrency(view, form, true);
   AP.checkSingleActionAvailable(form);
   const trxtype = AP.trxtype(form);
   if (trxtype !== '') {
-    AP.refetchOrderInvoiceGrid(form);
+    ordinvgrid.setFilterEditorCriteria(defaultFilter);
+    ordinvgrid.filterByEditor();
   }
   AP.recalcDisplayLogicOrReadOnlyLogic(form, view, ['c_currency_id_readonly_logic']);
 });
@@ -1056,10 +1091,24 @@ OB.APRM.AddPayment.transactionTypeOnChangeFunction = OB.NewUI.newUiSignature((it
     return;
   }
   item.oldSelectedValue = item.getValue();
+  // Classic keeps the selected documents with their amounts, to select them again and redistribute their amounts
+  // on the rows the new transaction type brings (ordInvTransformData).
+  const ordinvgrid = AP.grid(form, 'order_invoice');
+  const selectedRecords = ordinvgrid.getSelectedRecords();
+  const editedSelectedRecords = [];
+  for (let i = 0; i < selectedRecords.length; i++) {
+    const editedRecord = Object.assign({}, ordinvgrid.getEditedRecord(ordinvgrid.getRecordIndex(selectedRecords[i])));
+    editedRecord.ids = String(selectedRecords[i].id).replaceAll(' ', '').split(',');
+    editedSelectedRecords.push(editedRecord);
+  }
+  ordinvgrid.editedSelectedRecords = editedSelectedRecords;
+  ordinvgrid.changedTrxType = true;
   AP.refetchOrderInvoiceGrid(form);
 });
 OB.APRM.AddPayment.orderInvoiceOnLoadGrid = OB.NewUI.newUiSignature((grid, view, parameters) => {
   AP.registerGridHooks(grid, 'order_invoice', view);
+  // Classic sets it in onLoad; the grid exists here.
+  grid.dataProperties.transformData = AP.ordInvTransformData;
   const form = view.theForm;
   const issotrx = form.getItem('issotrx').getValue();
   const payment = form.getItem('fin_payment_id').getValue();
@@ -1088,6 +1137,15 @@ OB.APRM.AddPayment.orderInvoiceOnLoadGrid = OB.NewUI.newUiSignature((grid, view,
 OB.APRM.AddPayment.glitemsOnLoadGrid = OB.NewUI.newUiSignature((grid, view, parameters) => {
   AP.registerGridHooks(grid, 'glitem', view);
   const form = view.theForm;
+  // Classic (onLoad): the G/L items total follows the rows the user removes.
+  grid.removeRecordClick = AP.removeRecordClick;
+  if (!grid._aprmGlitemsLoaded) {
+    grid._aprmGlitemsLoaded = true;
+    // If the G/L Items grid contains records when first opened, its section is expanded (Classic).
+    if (grid.getSelectedRecords() && grid.getSelectedRecords().length > 0) {
+      form.getItem('7B6B5F5475634E35A85CF7023165E50B').expandSection();
+    }
+  }
   AP.afterGridSettle(grid, 'glitem', () => {
     AP.updateGLItemsTotal(form, null, 0, false);
     AP.updateActualExpected(form, view);
@@ -1106,6 +1164,79 @@ OB.APRM.AddPayment.creditOnLoadGrid = OB.NewUI.newUiSignature((grid, view, param
     AP.updateActualExpected(form, view);
   });
 });
+// Classic: removing a G/L item row recomputes the G/L items total.
+AP.removeRecordClick = function (rowNum, record) {
+  this.Super('removeRecordClick', rowNum, record);
+  AP.updateGLItemsTotal(this.view.theForm, this.view, rowNum, true);
+  AP.updateActualExpected(this.view.theForm, this.view);
+};
+
+// Classic new-row function of the G/L Item tab (AD_Tab.EM_OBUIAPP_NewFn): a copy of the first row with no amounts.
+OB.APRM.AddPayment.addNewGLItem = function (grid) {
+  const returnObject = Object.assign({}, grid.getRecord(0));
+  returnObject.paidOut = 0;
+  returnObject.receivedIn = 0;
+  return returnObject;
+};
+
+/** Sorts a comma-separated list and removes its duplicates (Classic orderAndRemoveDuplicates). */
+AP.orderAndRemoveDuplicates = (value) => {
+  if (value === undefined || value === null || value === '') {
+    return value;
+  }
+  return [...new Set(String(value).replaceAll(' ', '').split(','))].sort().join(', ');
+};
+
+/**
+ * Classic ordInvTransformData: the document lists of each row sorted and without duplicates and, after a transaction
+ * type change, the documents that were selected selected again with their amounts redistributed.
+ */
+AP.ordInvTransformData = function (newData) {
+  const data = this.Super('transformData', arguments) || newData;
+  const grid = this.dataSource.view.viewGrid;
+  const checkContainsAny = (base, arrayCompare) => {
+    const arrayBase = String(base).replaceAll(' ', '').split(',');
+    return arrayCompare.some((id) => arrayBase.includes(String(id).trim()));
+  };
+  for (let i = 0; i < data.length; i++) {
+    const record = data[i];
+    const ids = AP.orderAndRemoveDuplicates(record.id);
+    record.id = ids;
+    record.invoiceNo = AP.orderAndRemoveDuplicates(record.invoiceNo);
+    record.salesOrderNo = AP.orderAndRemoveDuplicates(record.salesOrderNo);
+    if (grid.changedTrxType && grid.editedSelectedRecords && grid.editedSelectedRecords.length >= 1) {
+      let isSelected = false;
+      let curAmount = isNum(record.amount) ? bd(record.amount) : ZERO();
+      const curOutstandingAmt = isNum(record.outstandingAmount) ? bd(record.outstandingAmount) : ZERO();
+      for (let j = 0; j < grid.editedSelectedRecords.length; j++) {
+        const selectedRecord = grid.editedSelectedRecords[j];
+        if (checkContainsAny(ids, selectedRecord.ids)) {
+          isSelected = true;
+          const curPending = curOutstandingAmt.subtract(curAmount);
+          const availableAmt = bd(selectedRecord.amount);
+          if (availableAmt.subtract(curPending).signum() === 1) {
+            curAmount = ZERO().add(curOutstandingAmt);
+            selectedRecord.amount = num(availableAmt.subtract(curPending).toString());
+          } else {
+            curAmount = curAmount.add(availableAmt);
+            selectedRecord.amount = 0;
+          }
+          if (selectedRecord.Writeoff) {
+            record.Writeoff = true;
+          }
+        }
+      }
+      if (isSelected) {
+        // Delivered as selected, as Classic adds it to the grid's selection.
+        record.obSelected = true;
+        record.amount = num(curAmount.toString());
+      }
+    }
+  }
+  grid.changedTrxType = false;
+  return data;
+};
+
 OB.APRM.AddPayment.glItemTotalAmountOnChange = OB.NewUI.newUiSignature((item, view, form, grid) => {
   AP.updateActualExpected(form, view);
   AP.updateTotal(form);

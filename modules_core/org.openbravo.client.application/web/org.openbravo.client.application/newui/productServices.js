@@ -1,177 +1,204 @@
 /*
- * New UI implementation of the client logic of: Service Order Line Relation Pick and Edit.
+ * New UI adaptation of the client logic of: Service Order Line Relation Pick and Edit.
  *
  * Loaded by the New UI (not by Classic) from this module's newui/manifest.json. The file runs once per
- * process dialog with the process script context in scope (OB, callAction, BigDecimal, ...). Functions
- * are registered under the names the Application Dictionary already references for Classic, or by
- * process/parameter identifier under OB.NewUI when the hook has no Classic name. A function under a Classic
- * name is wrapped with OB.NewUI.newUiSignature: it was written with the New UI arguments, not the Classic ones.
+ * process dialog with the process script context in scope (OB, BigDecimal, isc, ...). The functions keep the
+ * names the Application Dictionary references for Classic, which calls them with the Classic arguments.
+ * Adapted from Classic: the per-row selection function is subscribed from onLoadGrid (see onLoad) and the
+ * variables Classic leaves global are declared.
  *
  * Classic counterpart: ../../../../../web/js/productServices.js
  */
 OB.ProductServices = OB.ProductServices || {};
 
-// Service Order Line Relation Pick and Edit (C4265E27C8134096B49DFBF69369DFC6)
-(() => {
-const RFC_WINDOW_ID = 'FF808081330213E60133021822E40007';
-const SERVICE_PRICE_HANDLER = 'org.openbravo.common.actionhandler.ServiceRelatedLinePriceActionHandler';
+OB.ProductServices.rfcWindowId = 'FF808081330213E60133021822E40007';
 
-const ZERO = () => BigDecimal.prototype.ZERO;
-const bd = (value) => new BigDecimal(String(value));
+// Classic assigns the grid's per-row selectionChanged here. The New UI subscribes it per row from onLoadGrid, where
+// the grid exists (onSelectionToggle), so onLoad has nothing left to do.
+OB.ProductServices.onLoad = function (view) {};
 
-const grid = (view) => view.theForm.getItem('grid').canvas.viewGrid;
-
-const updateTotalLinesAmount = (view) => {
-  const form = view.theForm;
-  const g = grid(view);
-  const amountField = g.getFieldByColumnName('amount');
-  const discountField = g.getFieldByColumnName('discountsAmt');
-  const priceField = g.getFieldByColumnName('price');
-  const relatedQtyField = g.getFieldByColumnName('relatedQuantity');
-  const unitDiscountAmtField = g.getFieldByColumnName('unitDiscountsAmt');
-  const selectedRecords = g.getSelectedRecords();
-
-  let totalLinesAmt = ZERO();
-  let totalLinesDiscountAmt = ZERO();
-  let totalLinesPriceAmt = ZERO();
-  let totalLinesRelatedQty = ZERO();
-  let totalLinesUnitDiscountAmt = ZERO();
-
-  selectedRecords.forEach((record) => {
-    const index = g.getRecordIndex(record);
-    totalLinesAmt = totalLinesAmt.add(bd(g.getEditedCell(index, amountField)));
-    totalLinesDiscountAmt = totalLinesDiscountAmt.add(bd(g.getEditedCell(index, discountField)));
-    totalLinesPriceAmt = totalLinesPriceAmt.add(bd(g.getEditedCell(index, priceField)));
-    totalLinesRelatedQty = totalLinesRelatedQty.add(bd(g.getEditedCell(index, relatedQtyField)));
-    totalLinesUnitDiscountAmt = totalLinesUnitDiscountAmt.add(bd(g.getEditedCell(index, unitDiscountAmtField)));
+OB.ProductServices.onLoadGrid = function (grid) {
+  grid.onSelectionToggle(function (record, state) {
+    OB.ProductServices.relateOrderLinesSelectionChanged.call(grid, record, state);
   });
-
-  form.getItem('totallinesamount').setValue(Number(totalLinesAmt.toString()));
-  form.getItem('totaldiscountsamount').setValue(Number(totalLinesDiscountAmt.toString()));
-  form.getItem('totapriceamount').setValue(Number(totalLinesPriceAmt.toString()));
-  form.getItem('totalrelatedqty').setValue(Number(totalLinesRelatedQty.toString()));
-  form.getItem('totalUnitDiscountsAmt').setValue(Number(totalLinesUnitDiscountAmt.toString()));
+  OB.ProductServices.updateTotalLinesAmount(this.view.theForm);
+  OB.ProductServices.updateServicePrice(this.view, null, null);
 };
 
-const buildRelatedLinesInfo = (g) => {
-  const info = {
-    lineAmount: [],
-    lineDiscounts: [],
-    linePriceamount: [],
-    lineRelatedqty: [],
-    lineUnitdiscountsamt: [],
-    relatedLines: []
-  };
-  g.getSelectedRecords().forEach((selectedRecord) => {
-    info.lineAmount.push(g.getEditedCell(selectedRecord, g.getFieldByColumnName('amount')));
-    info.lineDiscounts.push(g.getEditedCell(selectedRecord, g.getFieldByColumnName('discountsAmt')));
-    info.linePriceamount.push(g.getEditedCell(selectedRecord, g.getFieldByColumnName('price')));
-    info.lineRelatedqty.push(g.getEditedCell(selectedRecord, g.getFieldByColumnName('relatedQuantity')));
-    info.lineUnitdiscountsamt.push(g.getEditedCell(selectedRecord, g.getFieldByColumnName('unitDiscountsAmt')));
-    info.relatedLines.push(selectedRecord.id);
-  });
-  return info;
-};
+OB.ProductServices.updateTotalLinesAmount = function (form) {
+  var totalLinesAmt = BigDecimal.prototype.ZERO,
+      totalLinesDiscountAmt = BigDecimal.prototype.ZERO,
+      totalLinesPriceAmt = BigDecimal.prototype.ZERO,
+      totalLinesRelatedQty = BigDecimal.prototype.ZERO,
+      totalLinesUnitDiscountAmt = BigDecimal.prototype.ZERO,
+      grid = form.getItem('grid').canvas.viewGrid,
+      amountField = grid.getFieldByColumnName('amount'),
+      discountField = grid.getFieldByColumnName('discountsAmt'),
+      priceField = grid.getFieldByColumnName('price'),
+      relatedQtyField = grid.getFieldByColumnName('relatedQuantity'),
+      unitDiscountAmtField = grid.getFieldByColumnName('unitDiscountsAmt'),
+      selectedRecords = grid.getSelectedRecords(),
+      totalLinesAmountlItem = form.getItem('totallinesamount'),
+      totalDiscountsAmountItem = form.getItem('totaldiscountsamount'),
+      totalPriceAmountItem = form.getItem('totapriceamount'),
+      totalRelatedQtyItem = form.getItem('totalrelatedqty'),
+      totalUnitDiscountAmtItem = form.getItem('totalUnitDiscountsAmt'),
+      // Classic leaves the last two undeclared (global).
+      i, lineAmt, lineDiscountAmt, linePriceAmt, lineRelatedQty, lineUnitDiscountAmt;
 
-const updateServicePrice = (view, record, state) => {
-  const form = view.theForm;
-  const g = grid(view);
-  const totalServiceAmount = form.getItem('totalserviceamount');
-  const recordId = record ? record.id : null;
-
-  let contextInfo = view.parentWindow.activeView.getContextInfo();
-  if (!contextInfo.inpTabId) {
-    contextInfo = view.parentWindow.activeView.parentView.getContextInfo();
+  for (i = 0; i < selectedRecords.length; i++) {
+    lineAmt = new BigDecimal(String(grid.getEditedCell(grid.getRecordIndex(selectedRecords[i]), amountField)));
+    lineDiscountAmt = new BigDecimal(String(grid.getEditedCell(grid.getRecordIndex(selectedRecords[i]), discountField)));
+    linePriceAmt = new BigDecimal(String(grid.getEditedCell(grid.getRecordIndex(selectedRecords[i]), priceField)));
+    lineRelatedQty = new BigDecimal(String(grid.getEditedCell(grid.getRecordIndex(selectedRecords[i]), relatedQtyField)));
+    lineUnitDiscountAmt = new BigDecimal(String(grid.getEditedCell(grid.getRecordIndex(selectedRecords[i]), unitDiscountAmtField)));
+    totalLinesAmt = totalLinesAmt.add(lineAmt);
+    totalLinesDiscountAmt = totalLinesDiscountAmt.add(lineDiscountAmt);
+    totalLinesPriceAmt = totalLinesPriceAmt.add(linePriceAmt);
+    totalLinesRelatedQty = totalLinesRelatedQty.add(lineRelatedQty);
+    totalLinesUnitDiscountAmt = totalLinesUnitDiscountAmt.add(lineUnitDiscountAmt);
   }
-
-  const parameters = {
-    orderlineId: form.getItem('orderlineId').getValue(),
-    amount: form.getItem('totallinesamount').getValue(),
-    discounts: form.getItem('totaldiscountsamount').getValue(),
-    priceamount: form.getItem('totapriceamount').getValue(),
-    relatedqty: form.getItem('totalrelatedqty').getValue(),
-    unitdiscountsamt: form.getItem('totalUnitDiscountsAmt').getValue(),
-    orderLineToRelateId: recordId,
-    tabId: contextInfo.inpTabId,
-    state: state,
-    relatedLinesInfo: buildRelatedLinesInfo(g)
-  };
-
-  OB.RemoteCallManager.call(SERVICE_PRICE_HANDLER, parameters, {}, (response, data) => {
-    if (data.amount || data.amount === 0) {
-      totalServiceAmount.setValue(Number(data.amount));
-      if (data.message) {
-        view.messageBar.setMessage(isc.OBMessageBar.TYPE_WARNING, data.message.title, data.message.text);
-      }
-    } else {
-      view.messageBar.setMessage(isc.OBMessageBar.TYPE_ERROR, data.message.title, data.message.text);
-      if (record) {
-        g.deselectRecord(g.getRecordIndex(record));
-      }
-    }
-  });
+  totalLinesAmountlItem.setValue(Number(totalLinesAmt.toString()));
+  totalDiscountsAmountItem.setValue(Number(totalLinesDiscountAmt.toString()));
+  totalPriceAmountItem.setValue(Number(totalLinesPriceAmt.toString()));
+  totalRelatedQtyItem.setValue(Number(totalLinesRelatedQty.toString()));
+  totalUnitDiscountAmtItem.setValue(Number(totalLinesUnitDiscountAmt.toString()));
+  return true;
 };
 
-const relatedQuantityOnSelect = (view, record, state) => {
-  const g = grid(view);
-  const index = g.getRecordIndex(record);
-  if (view.windowId !== RFC_WINDOW_ID && state) {
-    g.setEditValue(index, 'relatedQuantity', Number(bd(record.originalOrderedQuantity).toString()));
-  } else {
-    g.setEditValue(index, 'relatedQuantity', 0);
-  }
-  updateTotalLinesAmount(view);
-  updateServicePrice(view, record, state);
+OB.ProductServices.orderLinesGridQtyOnChange = function (item, view, form, grid) {
+  var oldAmount = grid.getEditValues(grid.getRecordIndex(item.record)).amount,
+      newAmount = new BigDecimal(String(item.getValue())).multiply(new BigDecimal(String(item.record.price))),
+      originalQty = new BigDecimal(String(item.record.originalOrderedQuantity)),
+      newQty = new BigDecimal(String(item.getValue())),
+      oldDiscount = grid.getEditValues(grid.getRecordIndex(item.record)).discountsAmount,
+      newDiscount = new BigDecimal(String(item.getValue())).multiply(new BigDecimal(String(item.record.unitDiscountsAmt))),
+      precision = form.getItem('pricePrecision').getValue();
+  newAmount = newAmount.setScale(precision, BigDecimal.prototype.ROUND_HALF_UP);
+  newDiscount = newDiscount.setScale(precision, BigDecimal.prototype.ROUND_HALF_UP);
+  grid.setEditValue(grid.getRecordIndex(item.record), 'amount', Number(newAmount));
+  grid.setEditValue(grid.getRecordIndex(item.record), 'discountsAmount', Number(newDiscount));
+  OB.ProductServices.updateTotalLinesAmount(form);
+  OB.ProductServices.updateServicePrice(view, item.record, null);
 };
 
-const quantityCellOnChange = (item, view, form, g) => {
-  const index = g.getRecordIndex(item.record);
-  const newQty = bd(item.getValue());
-  const precision = form.getItem('pricePrecision').getValue();
-  const newAmount = newQty.multiply(bd(item.record.price)).setScale(precision, BigDecimal.prototype.ROUND_HALF_UP);
-  const newDiscount = newQty.multiply(bd(item.record.unitDiscountsAmt)).setScale(precision, BigDecimal.prototype.ROUND_HALF_UP);
-  g.setEditValue(index, 'amount', Number(newAmount.toString()));
-  g.setEditValue(index, 'discountsAmount', Number(newDiscount.toString()));
-  updateTotalLinesAmount(view);
-  updateServicePrice(view, item.record, null);
-};
-
-const isNumber = (value) => typeof value === 'number' && !isNaN(value);
-
-const quantityValidate = (item, validator, value, record) => {
-  if (!isNumber(value)) {
+OB.ProductServices.QuantityValidate = function (item, validator, value, record) {
+  if (!isc.isA.Number(value)) {
     return false;
   }
-  const quantity = bd(value);
-  const returnedQty = bd(record.returnQtyOtherRM);
-  const recordQty = bd(record.originalOrderedQuantity);
-  const windowId = item.grid.view.windowId;
-  const messageBar = item.grid.view.messageBar;
-  const isRfc = windowId === RFC_WINDOW_ID;
-
-  if (isRfc && (value < 0 || quantity.compareTo(recordQty.subtract(returnedQty)) > 0)) {
-    messageBar.setMessage(isc.OBMessageBar.TYPE_ERROR, null, OB.I18N.getLabel('OBUIAPP_RM_OutOfRange', [recordQty.subtract(returnedQty).toString()]));
+  if (value === null) {
     return false;
   }
-  if (!isRfc && recordQty.compareTo(ZERO()) < 0 && (quantity.compareTo(recordQty) < 0 || value > 0)) {
-    messageBar.setMessage(isc.OBMessageBar.TYPE_ERROR, null, OB.I18N.getLabel('ServiceQuantityLessThanOrdered', [recordQty.toString()]));
+  var quantity = new BigDecimal(String(value)),
+      returnedQty = new BigDecimal(String(record.returnQtyOtherRM)),
+      recordQty = new BigDecimal(String(record.originalOrderedQuantity)),
+      windowId = item.grid.view.windowId;
+  if (windowId === OB.ProductServices.rfcWindowId && ((value < 0) || (quantity.compareTo(recordQty.subtract(returnedQty))) > 0)) {
+    item.grid.view.messageBar.setMessage(isc.OBMessageBar.TYPE_ERROR, null, OB.I18N.getLabel('OBUIAPP_RM_OutOfRange', [recordQty.subtract(returnedQty).toString()]));
     return false;
   }
-  if (!isRfc && recordQty.compareTo(ZERO()) > 0 && (quantity.compareTo(recordQty) > 0 || value < 0)) {
-    messageBar.setMessage(isc.OBMessageBar.TYPE_ERROR, null, OB.I18N.getLabel('ServiceQuantityMoreThanOrdered', [recordQty.toString()]));
+  if (windowId !== OB.ProductServices.rfcWindowId && ((recordQty.compareTo(BigDecimal.prototype.ZERO) < 0) && (((quantity.compareTo(recordQty) < 0)) || (value > 0)))) {
+    item.grid.view.messageBar.setMessage(isc.OBMessageBar.TYPE_ERROR, null, OB.I18N.getLabel('ServiceQuantityLessThanOrdered', [recordQty]));
+    return false;
+  }
+  if (windowId !== OB.ProductServices.rfcWindowId && ((recordQty.compareTo(BigDecimal.prototype.ZERO) > 0) && (((quantity.compareTo(recordQty) > 0)) || (value < 0)))) {
+    item.grid.view.messageBar.setMessage(isc.OBMessageBar.TYPE_ERROR, null, OB.I18N.getLabel('ServiceQuantityMoreThanOrdered', [recordQty]));
     return false;
   }
   return true;
 };
-OB.ProductServices.onLoadGrid = OB.NewUI.newUiSignature((grid, view, parameters) => {
-  grid.onSelectionToggle((record, state) => {
-    grid.fireOnPause('selectionChanged' + record.id, () => {
-      relatedQuantityOnSelect(view, record, state);
-    }, 200);
+
+OB.ProductServices.relateOrderLinesSelectionChanged = function (record, state) {
+  // The grid, which Classic reads as `this` inside the paused function.
+  var grid = this;
+  this.fireOnPause('selectionChanged' + record.id, function () {
+    OB.ProductServices.doRelateOrderLinesSelectionChanged(record, state, grid.view);
+  }, 200);
+  this.Super('selectionChanged', arguments);
+};
+
+OB.ProductServices.doRelateOrderLinesSelectionChanged = function (record, state, view) {
+  var totalLinesAmount = view.theForm.getItem('totallinesamount'),
+      totalLinesAmountValue = new BigDecimal(String(view.theForm.getItem('totallinesamount').getValue() || 0)),
+      orderLinesGrid = view.theForm.getItem('grid').canvas.viewGrid,
+      totalServiceAmount = view.theForm.getItem('totalserviceamount'),
+      quantity = new BigDecimal(String(record.originalOrderedQuantity)),
+      windowId = view.windowId;
+
+  if (windowId !== OB.ProductServices.rfcWindowId) {
+    if (state) {
+      orderLinesGrid.setEditValue(orderLinesGrid.getRecordIndex(record), 'relatedQuantity', Number(quantity.toString()));
+    } else {
+      orderLinesGrid.setEditValue(orderLinesGrid.getRecordIndex(record), 'relatedQuantity', Number('0'));
+    }
+  } else {
+    if (state) {
+      orderLinesGrid.setEditValue(orderLinesGrid.getRecordIndex(record), 'relatedQuantity', Number('0'));
+    } else {
+      orderLinesGrid.setEditValue(orderLinesGrid.getRecordIndex(record), 'relatedQuantity', Number('0'));
+    }
+  }
+  OB.ProductServices.updateTotalLinesAmount(view.theForm);
+  OB.ProductServices.updateServicePrice(view, record, state);
+};
+
+OB.ProductServices.updateServicePrice = function (view, record, state) {
+  var callback, totalServiceAmount = view.theForm.getItem('totalserviceamount'),
+      orderLinesGrid = view.theForm.getItem('grid').canvas.viewGrid,
+      recordId, contextInfo, parameters;
+  if (record) {
+    recordId = record.id;
+  } else {
+    recordId = null;
+  }
+
+  contextInfo = orderLinesGrid.view.parentWindow.activeView.getContextInfo(false, true, true, true);
+  if (!contextInfo.inpTabId) {
+    contextInfo = orderLinesGrid.view.parentWindow.activeView.parentView.getContextInfo(false, true, true, true);
+  }
+
+  callback = function (response, data, request) {
+    if (data.amount || data.amount === 0) {
+      totalServiceAmount.setValue(Number(data.amount));
+      if (data.message) {
+        orderLinesGrid.view.messageBar.setMessage(isc.OBMessageBar.TYPE_WARNING, data.message.title, data.message.text);
+      }
+    } else {
+      orderLinesGrid.view.messageBar.setMessage(isc.OBMessageBar.TYPE_ERROR, data.message.title, data.message.text);
+      if (record) {
+        orderLinesGrid.deselectRecord(record);
+      }
+    }
+  };
+
+  parameters = {
+    orderlineId: view.theForm.getItem('orderlineId').getValue(),
+    amount: view.theForm.getItem('totallinesamount').getValue(),
+    discounts: view.theForm.getItem('totaldiscountsamount').getValue(),
+    priceamount: view.theForm.getItem('totapriceamount').getValue(),
+    relatedqty: view.theForm.getItem('totalrelatedqty').getValue(),
+    unitdiscountsamt: view.theForm.getItem('totalUnitDiscountsAmt').getValue(),
+    orderLineToRelateId: recordId,
+    tabId: contextInfo.inpTabId,
+    state: state,
+    relatedLinesInfo: {
+      lineAmount: [],
+      lineDiscounts: [],
+      linePriceamount: [],
+      lineRelatedqty: [],
+      lineUnitdiscountsamt: [],
+      relatedLines: []
+    }
+  }
+
+  orderLinesGrid.getSelectedRecords().forEach(function (selectedRecord) {
+    parameters.relatedLinesInfo.lineAmount.push(orderLinesGrid.getEditedCell(selectedRecord, orderLinesGrid.getFieldByColumnName('amount')));
+    parameters.relatedLinesInfo.lineDiscounts.push(orderLinesGrid.getEditedCell(selectedRecord, orderLinesGrid.getFieldByColumnName('discountsAmt')));
+    parameters.relatedLinesInfo.linePriceamount.push(orderLinesGrid.getEditedCell(selectedRecord, orderLinesGrid.getFieldByColumnName('price')));
+    parameters.relatedLinesInfo.lineRelatedqty.push(orderLinesGrid.getEditedCell(selectedRecord, orderLinesGrid.getFieldByColumnName('relatedQuantity')));
+    parameters.relatedLinesInfo.lineUnitdiscountsamt.push(orderLinesGrid.getEditedCell(selectedRecord, orderLinesGrid.getFieldByColumnName('unitDiscountsAmt')));
+    parameters.relatedLinesInfo.relatedLines.push(selectedRecord.id);
   });
-  grid.setColumnOnChange('relatedQuantity', quantityCellOnChange);
-  grid.setColumnValidator('relatedQuantity', quantityValidate);
-  updateTotalLinesAmount(view);
-  updateServicePrice(view, null, null);
-});
-})();
+
+  OB.RemoteCallManager.call('org.openbravo.common.actionhandler.ServiceRelatedLinePriceActionHandler', parameters, {}, callback);
+};

@@ -104,6 +104,10 @@ OB.APRM.MatchStatement.onLoad = OB.NewUI.newUiSignature(async (process, view) =>
     OB.RemoteCallManager.call(ADD_PREFERENCE_HANDLER, {}, {}, function() {});
   };
 
+  // Classic holds the grid's requests until the matching algorithm has run, so the user never sees the lines
+  // before they are matched.
+  grid.dataSourceOrig = grid.dataSource;
+  grid.dataSource = null;
   const runAlgorithm = function(ok) {
     const params = { executeMatching: ok };
     if (view.sourceView && view.sourceView.getContextInfo) {
@@ -113,7 +117,10 @@ OB.APRM.MatchStatement.onLoad = OB.NewUI.newUiSignature(async (process, view) =>
       if (data && data.responseActions) {
         OB.Utilities.Action.executeJSON(data.responseActions, null, null, view);
       }
-      grid.invalidateCache();
+      // The grid as it is now (onLoad may have run before it existed).
+      const matchGrid = view.theForm.getItem('match_statement').canvas.viewGrid;
+      matchGrid.dataSource = grid.dataSourceOrig;
+      matchGrid.filterByEditor();
     });
   };
 
@@ -232,6 +239,14 @@ OB.NewUI.parameters["4EDC18E376BB4EEB937AE1F1EF4EB8B1"].onGridLoad = (grid, view
     );
   };
 
+  // Classic selects the row of the button clicked (selectSingleRecord) before running its action.
+  const onRow = function(record, action) {
+    return function() {
+      grid.selectSingleRecord(record);
+      action();
+    };
+  };
+
   grid.setRowActions(function(ctx) {
     const record = ctx.record;
     return {
@@ -240,25 +255,25 @@ OB.NewUI.parameters["4EDC18E376BB4EEB937AE1F1EF4EB8B1"].onGridLoad = (grid, view
           icon: 'search',
           prompt: OB.I18N.getLabel(SEARCH_LABEL),
           disabled: !!record.cleared,
-          action: function() {
+          action: onRow(record, function() {
             openMatchProcess(record, FIND_PROCESS_ID, SEARCH_LABEL);
-          }
+          })
         },
         {
           icon: 'add',
           prompt: OB.I18N.getLabel(ADD_LABEL),
           disabled: !!record.cleared,
-          action: function() {
+          action: onRow(record, function() {
             openMatchProcess(record, ADD_PROCESS_ID, ADD_LABEL);
-          }
+          })
         },
         {
           icon: 'clearRight',
           prompt: OB.I18N.getLabel(DELETE_LABEL),
           disabled: !record.cleared,
-          action: function() {
+          action: onRow(record, function() {
             clearTransaction(record);
-          }
+          })
         }
       ]
     };

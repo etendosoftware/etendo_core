@@ -157,7 +157,8 @@ OB.APRM.AddTransaction.glitemOnChangeFunction = OB.NewUI.newUiSignature((item, v
     HANDLER,
     {
       strGLItemId: item.getValue(),
-      strDescription: form.getItem('description').getValue()
+      // The handler reads strDescription as a string: an empty description must be sent, not dropped.
+      strDescription: form.getItem('description').getValue() ?? ''
     },
     {},
     callback

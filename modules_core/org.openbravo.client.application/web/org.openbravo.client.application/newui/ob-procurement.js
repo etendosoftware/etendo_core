@@ -1,21 +1,19 @@
 /*
- * New UI implementation of the client logic of: Create Lines From Order.
+ * New UI adaptation of the client logic of: Create Lines From Order.
  *
  * Loaded by the New UI (not by Classic) from this module's newui/manifest.json. The file runs once per
- * process dialog with the process script context in scope (OB, callAction, BigDecimal, ...). Functions
- * are registered under the names the Application Dictionary already references for Classic, or by
- * process/parameter identifier under OB.NewUI when the hook has no Classic name. A function under a Classic
- * name is wrapped with OB.NewUI.newUiSignature: it was written with the New UI arguments, not the Classic ones.
+ * process dialog with the process script context in scope (OB, isc, ...). The function keeps the name the
+ * Application Dictionary references for Classic, which calls it with the Classic arguments (the view). The New UI
+ * offers every member it uses, so the code is the Classic one.
  *
  * Classic counterpart: ../js/procurement/ob-procurement.js
  */
 OB.PROC = OB.PROC || {};
 
-// Create Lines From Order (AB2EFCAABB7B4EC0A9B30CFB82963FB6)
-OB.PROC.CLFROnload = OB.NewUI.newUiSignature(async (process, view) => {
-  view.messageBar.setMessage(
+OB.PROC.CLFROnload = function(item, view, form, grid) {
+  item.messageBar.setMessage(
     isc.OBMessageBar.TYPE_INFO,
     null,
     OB.I18N.getLabel('CreateFromMatchPOQtys')
   );
-});
+};
