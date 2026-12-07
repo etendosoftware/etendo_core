@@ -601,17 +601,12 @@ AP.doSelectionChanged = (record, state, view) => {
       orderInvoice.setEditValue(orderInvoice.getRecordIndex(record), 'amount', num(outstandingAmount.toString()));
     }
   }
-  // Classic: on select all, the totals are computed once, for the last row.
-  if (
-    !orderInvoice.obaprmAllRecordsSelectedByUser ||
-    orderInvoice.getRecordIndex(record) === orderInvoice.getTotalRows() - 1
-  ) {
-    AP.updateInvOrderTotal(form, orderInvoice);
-    AP.updateActualExpected(form, view);
-    AP.updateDifference(form, view);
-    AP.applyBankAmountToConverted(form);
-    delete orderInvoice.obaprmAllRecordsSelectedByUser;
-  }
+  // Classic computes the totals once on a select all (for its last row); the New UI computes them on every row, with
+  // the same result.
+  AP.updateInvOrderTotal(form, orderInvoice);
+  AP.updateActualExpected(form, view);
+  AP.updateDifference(form, view);
+  AP.applyBankAmountToConverted(form);
 };
 
 AP.doSelectionChangedCredit = (record, state, view) => {
@@ -759,14 +754,10 @@ AP.refetchOrderInvoiceGrid = (form) => {
 };
 
 // Classic selectionChanged / selectionChangedCredit of the grids: skipped while the script itself selects rows
-// (preventDistributingOnSelectionChanged), paused per row, and a select all or clear all (Classic
-// userSelectAllRecords / deselectAllRecords overrides) computes the totals once.
-AP.selectionFunction = (grid, pauseId, apply) => (record, state, info) => {
+// (preventDistributingOnSelectionChanged) and paused per row.
+AP.selectionFunction = (grid, pauseId, apply) => (record, state) => {
   if (grid.preventDistributingOnSelectionChanged) {
     return;
-  }
-  if (info && info.bulk) {
-    grid.obaprmAllRecordsSelectedByUser = true;
   }
   grid.fireOnPause(pauseId + record.id, () => apply(record, state), 200);
 };
@@ -822,6 +813,8 @@ OB.APRM.AddPayment.onLoad = OB.NewUI.newUiSignature(async (process, view) => {
 
   AP.grid(form, 'glitem').fetchData();
   AP.grid(form, 'credit_to_use').fetchData();
+  // Classic: every delivery of documents goes through ordInvTransformData, from the first one.
+  AP.grid(form, 'order_invoice').dataProperties.transformData = AP.ordInvTransformData;
 
   form.isCreditAllowed =
     form.getItem('received_from').getValue() !== undefined &&
@@ -1110,8 +1103,6 @@ OB.APRM.AddPayment.transactionTypeOnChangeFunction = OB.NewUI.newUiSignature((it
 });
 OB.APRM.AddPayment.orderInvoiceOnLoadGrid = OB.NewUI.newUiSignature((grid, view, parameters) => {
   AP.registerGridHooks(grid, 'order_invoice', view);
-  // Classic sets it in onLoad; the grid exists here.
-  grid.dataProperties.transformData = AP.ordInvTransformData;
   const form = view.theForm;
   const issotrx = form.getItem('issotrx').getValue();
   const payment = form.getItem('fin_payment_id').getValue();
