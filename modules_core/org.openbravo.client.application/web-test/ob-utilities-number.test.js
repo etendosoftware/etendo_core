@@ -160,4 +160,167 @@ describe('OB.Utilities.Number.*', () => {
       }
     );
   });
+
+  describe('OB.Utilities.Number.TypedStringToJS', () => {
+    // Format where '.' is the group separator and ',' the decimal one (e.g. es-AR)
+    const commaDecimalType = {
+      maskNumeric: '#,##0.######',
+      decSeparator: ',',
+      groupSeparator: '.'
+    };
+    const dotDecimalType = {
+      maskNumeric: '#,##0.######',
+      decSeparator: '.',
+      groupSeparator: ','
+    };
+
+    beforeAll(() => {
+      global.OB.Format = { defaultGroupingSize: 3 };
+    });
+
+    // Issue ETC-70: a '.' typed as decimal separator must not be taken as a group separator
+    it.each`
+      typed         | description
+      ${'1.08'}     | ${'1 digit group of 2 digits'}
+      ${'1.123456'} | ${'group of 6 digits'}
+      ${'12.5'}     | ${'group of 1 digit'}
+      ${'1.2345'}   | ${'group of 4 digits'}
+    `(
+      "should keep '$typed' untouched when the group separator is misplaced ($description)",
+      ({ typed }) => {
+        expect(
+          OB.Utilities.Number.TypedStringToJS(commaDecimalType, typed)
+        ).toBe(typed);
+      }
+    );
+
+    it.each`
+      typed          | expected
+      ${'1,08'}      | ${1.08}
+      ${'1,123456'}  | ${1.123456}
+      ${'108'}       | ${108}
+      ${'1.000'}     | ${1000}
+      ${'1.234,5'}   | ${1234.5}
+      ${'-1,5'}      | ${-1.5}
+      ${'1.234.567'} | ${1234567}
+    `(
+      "should convert '$typed' to $expected using ',' as decimal separator",
+      ({ typed, expected }) => {
+        expect(
+          OB.Utilities.Number.TypedStringToJS(commaDecimalType, typed)
+        ).toBe(expected);
+      }
+    );
+
+    it.each`
+      typed        | expected
+      ${'1.08'}    | ${1.08}
+      ${'1,234.5'} | ${1234.5}
+      ${'1,000'}   | ${1000}
+    `(
+      "should convert '$typed' to $expected using '.' as decimal separator",
+      ({ typed, expected }) => {
+        expect(
+          OB.Utilities.Number.TypedStringToJS(dotDecimalType, typed)
+        ).toBe(expected);
+      }
+    );
+
+    // The same issue happens the other way around: ',' typed as decimal separator
+    // when it is the group separator
+    it.each`
+      typed
+      ${'1,08'}
+      ${'1,5'}
+      ${'1,123456'}
+    `(
+      "should keep '$typed' untouched when ',' is the group separator and it is misplaced",
+      ({ typed }) => {
+        expect(
+          OB.Utilities.Number.TypedStringToJS(dotDecimalType, typed)
+        ).toBe(typed);
+      }
+    );
+
+    it.each`
+      typed               | description
+      ${'12,5\u202C'}     | ${'trailing U+202C (Windows calculator)'}
+      ${'\u202C12,5'}     | ${'leading U+202C (Windows calculator)'}
+      ${'12,5\u00A0'}     | ${'trailing non breaking space'}
+      ${' 12,5'}          | ${'leading blank'}
+      ${'12,5 '}          | ${'trailing blank'}
+    `(
+      "should ignore invisible characters and blanks in '$typed' ($description)",
+      ({ typed }) => {
+        expect(
+          OB.Utilities.Number.TypedStringToJS(commaDecimalType, typed)
+        ).toBe(12.5);
+      }
+    );
+
+    it.each`
+      typed
+      ${'1.08\u202C'}
+      ${' 1.08 '}
+    `(
+      "should keep the original string '$typed' when it is invalid even after cleaning it",
+      ({ typed }) => {
+        expect(
+          OB.Utilities.Number.TypedStringToJS(commaDecimalType, typed)
+        ).toBe(typed);
+      }
+    );
+
+    it.each`
+      typed        | expected
+      ${'+1,5'}    | ${1.5}
+      ${'-1.234,5'} | ${-1234.5}
+    `(
+      "should convert the signed number '$typed' to $expected",
+      ({ typed, expected }) => {
+        expect(
+          OB.Utilities.Number.TypedStringToJS(commaDecimalType, typed)
+        ).toBe(expected);
+      }
+    );
+
+    // Not valid numbers: they are reported as invalid instead of being silently fixed
+    it.each`
+      typed
+      ${'5,'}
+      ${'5.'}
+      ${'1e5'}
+      ${'1.2345,6'}
+    `("should keep '$typed' untouched as it is not a valid number", ({ typed }) => {
+      expect(OB.Utilities.Number.TypedStringToJS(commaDecimalType, typed)).toBe(
+        typed
+      );
+    });
+
+    it('should not accept decimals when the numeric mask is an integer one', () => {
+      const integerType = {
+        maskNumeric: '#.##0',
+        decSeparator: ',',
+        groupSeparator: '.'
+      };
+      expect(OB.Utilities.Number.TypedStringToJS(integerType, '1,5')).toBe(
+        '1,5'
+      );
+      expect(OB.Utilities.Number.TypedStringToJS(integerType, '1.500')).toBe(
+        1500
+      );
+    });
+
+    it('should return null for an empty string', () => {
+      expect(OB.Utilities.Number.TypedStringToJS(commaDecimalType, '')).toBe(
+        null
+      );
+    });
+
+    it('should keep a non numeric string untouched', () => {
+      expect(OB.Utilities.Number.TypedStringToJS(commaDecimalType, 'abc')).toBe(
+        'abc'
+      );
+    });
+  });
 });
