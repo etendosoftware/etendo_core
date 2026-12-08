@@ -41,7 +41,7 @@
         <default/>
         <onCreateDefault/>
       </column>
-      <column name="BPARTNERNAME" primaryKey="false" required="false" type="NVARCHAR" size="60" autoIncrement="false">
+      <column name="BPARTNERNAME" primaryKey="false" required="false" type="NVARCHAR" size="120" autoIncrement="false">
         <default/>
         <onCreateDefault/>
       </column>

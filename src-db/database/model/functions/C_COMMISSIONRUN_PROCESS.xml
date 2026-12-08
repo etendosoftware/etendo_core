@@ -37,7 +37,7 @@ TYPE RECORD IS REF CURSOR;
  --
  v_C_BPartner_ID     varchar2(32);
  v_C_BPartner_Location_ID  varchar2(32);
- v_partnername VARCHAR2(100);
+ v_partnername VARCHAR2(120);
  v_C_PaymentMethod_ID    varchar2(32);
  v_C_PaymentTerm_ID    varchar2(32);
  v_C_Currency_ID     varchar2(32);

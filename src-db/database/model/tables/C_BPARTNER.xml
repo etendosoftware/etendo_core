@@ -37,11 +37,11 @@
         <default/>
         <onCreateDefault/>
       </column>
-      <column name="NAME" primaryKey="false" required="true" type="NVARCHAR" size="60" autoIncrement="false">
+      <column name="NAME" primaryKey="false" required="true" type="NVARCHAR" size="120" autoIncrement="false">
         <default/>
         <onCreateDefault/>
       </column>
-      <column name="NAME2" primaryKey="false" required="false" type="NVARCHAR" size="60" autoIncrement="false">
+      <column name="NAME2" primaryKey="false" required="false" type="NVARCHAR" size="120" autoIncrement="false">
         <default/>
         <onCreateDefault/>
       </column>
