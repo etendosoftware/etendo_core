@@ -140,38 +140,17 @@ public class OBBaseTest {
 
   /**
    * Called by the extension after the test completes to perform cleanup based on test result.
+   * <p>
+   * The DAL session and the {@link OBContext} are always reset, even when an earlier cleanup step
+   * fails: otherwise one broken test would leave its session and login to the next tests of the
+   * same thread, and they would fail too.
    */
   protected void afterTestExecution(ExtensionContext context) {
     log.info("*** " + (disabledTestCase ? "Skipped" : "Finished") + " test case: "
         + getTestName(context) + (errorOccured ? " - with errors" : ""));
-
-    // Admin Mode cleanup logic (from original 'finished')
-    if (OBContext.getOBContext() != null
-        && !OBContext.getOBContext().getUser().getId().equals("0")
-        && !OBContext.getOBContext().getRole().getId().equals("0")
-        && OBContext.getOBContext().isInAdministratorMode()) {
-      OBContext.clearAdminModeStack();
-      OBContext.restorePreviousMode();
-      // Cannot throw an exception here, but log an error
-      log.error("Test case should take care of reseting admin mode correctly in a finally block, use OBContext.restorePreviousMode");
-    }
-
-    // Session and transaction cleanup logic (from original 'finished')
     try {
-      if (SessionHandler.isSessionHandlerPresent()) {
-        if (SessionHandler.getInstance().getDoRollback()) {
-          SessionHandler.getInstance().rollback();
-        } else if (errorOccured) { // <--- RESTORED CONDITIONAL LOGIC
-          SessionHandler.getInstance().rollback();
-        } else if (SessionHandler.getInstance().getSession().getTransaction().isActive()) {
-          SessionHandler.getInstance().commitAndClose();
-        } else {
-          SessionHandler.getInstance().getSession().close();
-        }
-      }
-    } catch (final Exception e) {
-      reportException(e); // Use the base class method
-      throw new OBException(e);
+      resetAdminMode();
+      closeDalSession();
     } finally {
       try {
         if (SessionHandler.isSessionHandlerPresent(ExternalConnectionPool.READONLY_POOL)) {
@@ -182,23 +161,63 @@ public class OBBaseTest {
       }
       SessionHandler.deleteSessionHandler();
       OBContext.setOBContext((OBContext) null);
-    }
 
-    // Log appender cleanup logic (from original 'testDone')
-    if (testLogAppender != null) {
-      testLogAppender.reset();
-      setTestLogAppenderLevel(Level.OFF);
-    }
+      // Log appender cleanup logic (from original 'testDone')
+      if (testLogAppender != null) {
+        testLogAppender.reset();
+        setTestLogAppenderLevel(Level.OFF);
+      }
 
-    // Mock Servlet cleanup logic (from original 'testDone')
-    if (shouldMockServletContext()) {
-      cleanMockServletContext();
-    }
+      // Mock Servlet cleanup logic (from original 'testDone')
+      if (shouldMockServletContext()) {
+        cleanMockServletContext();
+      }
 
-    // Defensive cleanup: avoid leaking inline static mocks between tests in the same thread.
-    // Skipped when MockitoExtension manages the mocks: it validates them after this callback.
-    if (!isExtendedWithMockito(context)) {
-      Mockito.framework().clearInlineMocks();
+      // Defensive cleanup: avoid leaking inline static mocks between tests in the same thread.
+      // Skipped when MockitoExtension manages the mocks: it validates them after this callback.
+      if (!isExtendedWithMockito(context)) {
+        Mockito.framework().clearInlineMocks();
+      }
+    }
+  }
+
+  /**
+   * Leaves admin mode if the test forgot to. The context can be partial (for example a mocked
+   * {@link OBContext} without user or role), so every part is checked for null.
+   */
+  private void resetAdminMode() {
+    OBContext obContext = OBContext.getOBContext();
+    if (obContext == null || !obContext.isInAdministratorMode()) {
+      return;
+    }
+    boolean systemUser = obContext.getUser() != null && "0".equals(obContext.getUser().getId());
+    boolean systemRole = obContext.getRole() != null && "0".equals(obContext.getRole().getId());
+    if (!systemUser && !systemRole) {
+      OBContext.clearAdminModeStack();
+      OBContext.restorePreviousMode();
+      // Cannot throw an exception here, but log an error
+      log.error("Test case should take care of reseting admin mode correctly in a finally block, use OBContext.restorePreviousMode");
+    }
+  }
+
+  /**
+   * Commits the DAL session of a successful test and rolls back the one of a failed test or of a
+   * test that asked for it.
+   */
+  private void closeDalSession() {
+    try {
+      if (SessionHandler.isSessionHandlerPresent()) {
+        if (SessionHandler.getInstance().getDoRollback() || errorOccured) {
+          SessionHandler.getInstance().rollback();
+        } else if (SessionHandler.getInstance().getSession().getTransaction().isActive()) {
+          SessionHandler.getInstance().commitAndClose();
+        } else {
+          SessionHandler.getInstance().getSession().close();
+        }
+      }
+    } catch (final Exception e) {
+      reportException(e); // Use the base class method
+      throw new OBException(e);
     }
   }
 
