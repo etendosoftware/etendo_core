@@ -397,8 +397,8 @@ AP.updateGLItemsTotal = (form, view, rowNum, remove) => {
   const allRecords = allRows.length;
   for (let i = 0; i < allRecords; i++) {
     if (remove && i === rowNum) continue;
-    const receivedInAmt = bd(grid.getEditedCell(i, 'received_in') || 0);
-    const paidOutAmt = bd(grid.getEditedCell(i, 'paid_out') || 0);
+    const receivedInAmt = bd(grid.getEditedCell(i, grid.getFieldByColumnName('received_in')) || 0);
+    const paidOutAmt = bd(grid.getEditedCell(i, grid.getFieldByColumnName('paid_out')) || 0);
     if (issotrx) {
       totalAmt = totalAmt.add(receivedInAmt).subtract(paidOutAmt);
     } else {
@@ -726,8 +726,8 @@ AP.creditValidation = (item, validator, value, record) => {
 };
 
 AP.glItemAmountOnChange = (item, view, form, grid) => {
-  const receivedInAmt = bd(grid.getEditedCell(item.rowNum, 'received_in') || 0);
-  const paidOutAmt = bd(grid.getEditedCell(item.rowNum, 'paid_out') || 0);
+  const receivedInAmt = bd(grid.getEditedCell(item.rowNum, grid.getFieldByColumnName('received_in')) || 0);
+  const paidOutAmt = bd(grid.getEditedCell(item.rowNum, grid.getFieldByColumnName('paid_out')) || 0);
   if (item.columnName === 'received_in' && receivedInAmt.signum() !== 0) {
     grid.setEditValue(item.rowNum, 'paidOut', num('0'));
   } else if (item.columnName === 'paid_out' && paidOutAmt.signum() !== 0) {
@@ -777,8 +777,7 @@ AP.registerGridHooks = (grid, paramName, view) => {
     grid.setColumnOnChange('amount', (item, v, form, g) => AP.orderInvoiceAmountOnChange(item, view, form, g));
     grid.setColumnValidator('amount', (item, validator, value, record) => AP.orderInvoiceGridValidation(item, validator, value, record));
   } else if (paramName === 'glitem') {
-    grid.setColumnOnChange('received_in', (item, v, form, g) => AP.glItemAmountOnChange(item, view, form, g));
-    grid.setColumnOnChange('paid_out', (item, v, form, g) => AP.glItemAmountOnChange(item, view, form, g));
+    // Received In / Paid Out run the change function the dictionary names (OB.APRM.AddPayment.glItemAmountOnChange).
   } else if (paramName === 'credit_to_use') {
     grid.onSelectionToggle(
       AP.selectionFunction(grid, 'selectionChangedCredit', (record, state) =>
@@ -923,8 +922,8 @@ OB.APRM.AddPayment.onProcess = OB.NewUI.newUiSignature(async (process, view) => 
 
   const glRows = (glitemGrid.data && glitemGrid.data.allRows) ? glitemGrid.data.allRows : [];
   for (let i = 0; i < glRows.length; i++) {
-    const receivedInAmt = bd(glitemGrid.getEditedCell(i, 'received_in') || 0);
-    const paidOutAmt = bd(glitemGrid.getEditedCell(i, 'paid_out') || 0);
+    const receivedInAmt = bd(glitemGrid.getEditedCell(i, glitemGrid.getFieldByColumnName('received_in')) || 0);
+    const paidOutAmt = bd(glitemGrid.getEditedCell(i, glitemGrid.getFieldByColumnName('paid_out')) || 0);
     if (receivedInAmt.signum() === 0 && paidOutAmt.signum() === 0) {
       return fail('APRM_GLITEMSDIFFERENTZERO');
     }
