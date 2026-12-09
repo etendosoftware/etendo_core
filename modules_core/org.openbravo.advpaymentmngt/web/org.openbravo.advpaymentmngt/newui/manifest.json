@@ -1,6 +1,7 @@
 {
   "apiVersion": 1,
   "files": [
+    "ob-aprm-utilities.js",
     "ob-aprm-addPayment.js",
     "ob-aprm-addTransaction.js",
     "ob-aprm-findTransaction.js",

@@ -7,6 +7,9 @@
     "productCharacteristicsProcess.js",
     "productServices.js",
     "checkAvailableCredit.js",
-    "validateCostingRuleProcess.js"
+    "validateCostingRuleProcess.js",
+    "ob-reservation.js",
+    "ob-reservedGoodMovement.js",
+    "ob-lc-matchfrominvoice.js"
   ]
 }

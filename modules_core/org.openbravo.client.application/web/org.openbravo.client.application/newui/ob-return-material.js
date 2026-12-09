@@ -1,12 +1,14 @@
 /*
- * New UI adaptation of the client logic of: RFC/RTV HQL Pick and Edit Lines.
+ * New UI adaptation of the client logic of: RFC/RTV HQL Pick and Edit Lines, RM Receipt Pick and Edit Lines and RM
+ * Shipment Pick and Edit Lines.
  *
  * Loaded by the New UI (not by Classic) from this module's newui/manifest.json. The file runs once per
  * process dialog with the process script context in scope (OB, BigDecimal, isc, ...). The functions keep the
  * names the Application Dictionary references for Classic, which calls them with the Classic arguments: the
- * validators of the Returned and Returned UOM columns and the selection function of the lines tab. The New UI
- * offers every member they use, so the code is the Classic one. The receipt and shipment functions of the
- * Classic file belong to other processes.
+ * validators, change functions and selection functions of the Pick and Edit grids. The New UI offers almost every
+ * member they use, so the code is the Classic one. Adapted from Classic: the unit change functions of the receipt
+ * and shipment grids (RMReceiptQtyValuesChange, RMShipmentQtyValuesChange) and the asynchronous answer of the
+ * shipment selection, see their comments.
  *
  * Classic counterpart: ../js/return-material/ob-return-material.js
  */
@@ -179,4 +181,230 @@ OB.RM.RMOrderSelectionChange = function(grid, record, state) {
       }
     );
   }
+};
+
+/**
+ * Check that entered received quantity is less than pending qty.
+ */
+OB.RM.RMReceiptQtyValidate = function(item, validator, value, record) {
+  if (value !== null && value <= record.pending && value > 0) {
+    return true;
+  } else {
+    item.grid.view.messageBar.setMessage(
+      isc.OBMessageBar.TYPE_ERROR,
+      null,
+      OB.I18N.getLabel('OBUIAPP_RM_ReceivingMoreThanPending', [record.pending])
+    );
+    return false;
+  }
+};
+
+/**
+ * Set quantity, storage bin and condition of the goods.
+ */
+OB.RM.RMReceiptSelectionChange = function(grid, record, state) {
+  var contextInfo = null;
+  if (state) {
+    record.receiving = record.pending;
+    contextInfo = grid.view.parentWindow.activeView.getContextInfo(false, true, true, true);
+    record.storageBin = contextInfo.ReturnLocator;
+    if (!record.conditionGoods) {
+      record.conditionGoods = contextInfo.inpmConditionGoodsId;
+    }
+  }
+};
+
+/**
+ * Check that entered shipped quantity is less than pending qty.
+ */
+OB.RM.RMShipmentQtyValidate = function(item, validator, value, record) {
+  var orderLine = record.orderLine,
+    pendingQty = record.pending,
+    selectedRecords = item.grid.getSelectedRecords(),
+    selectedRecordsLength = selectedRecords.length,
+    editedRecord = null,
+    storageBin = record.storageBin,
+    i;
+  //Checking available stock
+  if (storageBin === null && !record.hasOverIssueBin) {
+    item.grid.view.messageBar.setMessage(
+      isc.OBMessageBar.TYPE_ERROR,
+      null,
+      OB.I18N.getLabel('OBUIAPP_RM_NotAvailableStock', [record.rMOrderNo])
+    );
+    return false;
+  }
+  if (storageBin !== null && !record.hasOverIssueBin) {
+    // check value is positive and below available qty and pending qty.
+    // This check it is only needed if there isn't any storage bin with Overissue inventory status in the RTVS Warehouse
+    if (value === null || value < 0 || value > record.pending || value > record.availableQty) {
+      if (record.pending < record.availableQty) {
+        item.grid.view.messageBar.setMessage(
+          isc.OBMessageBar.TYPE_ERROR,
+          null,
+          OB.I18N.getLabel('OBUIAPP_RM_MoreThanPending', [record.pending])
+        );
+      } else {
+        item.grid.view.messageBar.setMessage(
+          isc.OBMessageBar.TYPE_ERROR,
+          null,
+          OB.I18N.getLabel('OBUIAPP_RM_MoreThanAvailable', [record.availableQty])
+        );
+      }
+      return false;
+    }
+    // check shipped total quantity for the order line is below pending qty.
+    var isUomManagementEnabled = OB.PropertyStore.get('UomManagement');
+    for (i = 0; i < selectedRecordsLength; i++) {
+      editedRecord = isc.addProperties({}, selectedRecords[i], item.grid.getEditedRecord(selectedRecords[i]));
+      if (editedRecord.orderLine === orderLine) {
+        if (isUomManagementEnabled === 'Y') {
+          if (record.returnedUOM === editedRecord.returnedUOM) {
+            pendingQty -= editedRecord.movementQuantity;
+          } else {
+            var movementQuantity = new BigDecimal(String(editedRecord.movementQuantity));
+            var rate = new BigDecimal(String(editedRecord.rate));
+            pendingQty -=
+              editedRecord.returnedUOM !== editedRecord.uOM
+                ? movementQuantity.multiply(rate).toString()
+                : movementQuantity.divide(rate).toString();
+          }
+        }
+        if (pendingQty < 0) {
+          if (isUomManagementEnabled === 'Y') {
+            item.grid.view.messageBar.setMessage(
+              isc.OBMessageBar.TYPE_ERROR,
+              null,
+              OB.I18N.getLabel('OBUIAPP_RM_TooMuchShippedInUomManagement', [])
+            );
+          } else {
+            item.grid.view.messageBar.setMessage(
+              isc.OBMessageBar.TYPE_ERROR,
+              null,
+              OB.I18N.getLabel('OBUIAPP_RM_TooMuchShipped', [record.pending])
+            );
+          }
+          return false;
+        }
+      }
+    }
+  }
+  item.grid.view.messageBar.hide();
+  return true;
+};
+
+/**
+ * Set quantity
+ */
+OB.RM.RMShipmentSelectionChange = function(grid, record, state) {
+  var orderLine = record.orderLine,
+    shippedQty = BigDecimal.prototype.ZERO,
+    selectedRecords = grid.getSelectedRecords(),
+    pending = new BigDecimal(String(record.pending)),
+    availableQty = new BigDecimal(String(record.availableQty)),
+    storageBin = record.storageBin,
+    editedRecord = null,
+    isstocked = record.stocked,
+    i;
+  //calculate already shipped qty on grid
+  var calculateAlreadyShippedQtyOnGrid = function() {
+    var isUomManagementEnabled = OB.PropertyStore.get('UomManagement');
+    for (i = 0; i < selectedRecords.length; i++) {
+      editedRecord = isc.addProperties({}, selectedRecords[i], grid.getEditedRecord(selectedRecords[i]));
+      if (editedRecord.orderLine === orderLine && selectedRecords[i].id !== record.id) {
+        if (isUomManagementEnabled === 'Y') {
+          if (record.returnedUOM === editedRecord.returnedUOM) {
+            shippedQty = shippedQty.add(new BigDecimal(String(editedRecord.movementQuantity)));
+          } else {
+            var movementQuantity = new BigDecimal(String(editedRecord.movementQuantity));
+            var rate = new BigDecimal(String(editedRecord.rate));
+            shippedQty =
+              editedRecord.returnedUOM !== editedRecord.uOM
+                ? shippedQty.add(movementQuantity.multiply(rate))
+                : shippedQty.add(movementQuantity.divide(rate));
+          }
+        } else {
+          shippedQty = shippedQty.add(new BigDecimal(String(editedRecord.movementQuantity)));
+        }
+      }
+    }
+    pending = pending.subtract(shippedQty);
+    if (pending.compareTo(availableQty) < 0) {
+      record.movementQuantity = pending.toString();
+    } else {
+      record.movementQuantity = availableQty.toString();
+    }
+  };
+  if (state) {
+    // Checking available stock
+    if (storageBin === null && isstocked) {
+      // Check if exists any storage bin with overissue inventory status
+      // Adapted: the answer arrives after the selection, so the row is written with edit values (the New UI commits
+      // the direct writes of a selection function only while it runs).
+      var callback = function(response, data, request) {
+        var rowNum = grid.getRecordIndex(record);
+        if (data.overissueBin === '') {
+          grid.view.messageBar.setMessage(
+            isc.OBMessageBar.TYPE_ERROR,
+            null,
+            OB.I18N.getLabel('OBUIAPP_RM_NotAvailableStock', [record.rMOrderNo])
+          );
+          grid.setEditValue(rowNum, 'hasOverIssueBin', false);
+          return false;
+        } else {
+          calculateAlreadyShippedQtyOnGrid();
+          grid.setEditValue(rowNum, 'movementQuantity', record.movementQuantity);
+          grid.setEditValue(rowNum, 'hasOverIssueBin', true);
+          grid.setEditValue(rowNum, 'storageBin$_identifier', data.storageBin$_identifier);
+          grid.setEditValue(rowNum, 'storageBin', data.overissueBin);
+        }
+      };
+      OB.RemoteCallManager.call(
+        'org.openbravo.advpaymentmngt.actionHandler.CheckExistsOverissueBinForRFCShipmentWH',
+        {
+          warehouseId: grid.view.parentWindow.activeView.getContextInfo(false, true, true, true).inpmWarehouseId
+        },
+        {},
+        callback
+      );
+    } else {
+      calculateAlreadyShippedQtyOnGrid();
+    }
+  }
+};
+
+/**
+ * Swaps the quantities of a row between its unit and its alternative unit when the returned unit changes. Classic
+ * reads the row from the grid selection, compares the unit picked in the list with the previous value and writes
+ * the data row in place. The New UI runs the change function only when the unit changed, gives the edited row as
+ * `item.record` and `item.rowNum`, and the swapped values are written as edit values so they stay for the next
+ * change.
+ */
+OB.RM.swapAumQuantities = function(item, grid, names) {
+  var record = item.record || grid.getSelectedRecord(),
+    rowNum = item.rowNum,
+    i,
+    value;
+  for (i = 0; i < names.length; i++) {
+    value = record[names[i][0]];
+    grid.setEditValue(rowNum, names[i][0], record[names[i][1]]);
+    grid.setEditValue(rowNum, names[i][1], value);
+  }
+};
+
+/**
+ * Update Pending and Available Qty values
+ */
+OB.RM.RMShipmentQtyValuesChange = function(item, view, form, grid) {
+  OB.RM.swapAumQuantities(item, grid, [
+    ['pending', 'pendingQtyInAUM'],
+    ['availableQty', 'availableQtyInAUM']
+  ]);
+};
+
+/**
+ * Update Pending value
+ */
+OB.RM.RMReceiptQtyValuesChange = function(item, view, form, grid) {
+  OB.RM.swapAumQuantities(item, grid, [['pending', 'pendingQtyInAUM']]);
 };
