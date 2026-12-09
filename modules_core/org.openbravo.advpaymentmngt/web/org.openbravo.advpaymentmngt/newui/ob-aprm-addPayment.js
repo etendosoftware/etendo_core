@@ -837,10 +837,7 @@ OB.APRM.AddPayment.onLoad = OB.NewUI.newUiSignature(async (process, view) => {
   form._overpaymentOriginalValueMap = original;
 
   if (issotrx) {
-    // Classic focuses actual_payment. In the New UI, leaving that numeric field without a change still runs its
-    // change function, which redistributes a zero amount, so the focus stays on reference_no until the platform
-    // stops firing it (pending, see the ETC-86 differences).
-    form.focusInItem('reference_no');
+    form.focusInItem(form.getItem('actual_payment'));
   }
 });
 OB.APRM.AddPayment.onProcess = OB.NewUI.newUiSignature(async (process, view) => {
