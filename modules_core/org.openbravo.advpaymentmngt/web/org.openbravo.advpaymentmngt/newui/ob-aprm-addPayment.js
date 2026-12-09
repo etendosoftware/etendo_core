@@ -652,7 +652,14 @@ AP.seedPreselectedOrderInvoice = (form, grid, selectedRecords) => {
     const idx = grid.getRecordIndex(record);
     const ownAmount = bd(record.amount || 0);
     const outstanding = bd(record.outstandingAmount || 0);
-    const amount = ownAmount.compareTo(ZERO()) !== 0 ? ownAmount : outstanding;
+    const delivered = grid._aprmDeliveredAmounts;
+    let amount = ownAmount.compareTo(ZERO()) !== 0 ? ownAmount : outstanding;
+    if (delivered && delivered.has(record.id)) {
+      // A row selected again after a transaction type change takes the amount the server sent, not the one the user
+      // edited before the change, as Classic (ordInvTransformData).
+      amount = bd(delivered.get(record.id));
+      delivered.delete(record.id);
+    }
     grid.setEditValue(idx, 'amount', num(amount.toString()));
     grid.selectRecord(idx);
   }
@@ -1183,7 +1190,9 @@ AP.orderAndRemoveDuplicates = (value) => {
 
 /**
  * Classic ordInvTransformData: the document lists of each row sorted and without duplicates and, after a transaction
- * type change, the documents that were selected selected again with their amounts redistributed.
+ * type change, the documents that were selected selected again. Classic means to redistribute their amounts on the new
+ * rows, but the grid restores the copy of each row it saved before the amount was set, so the rows come back with the
+ * amount the server sends (0): the New UI shows the same (decided 2026-12-08).
  */
 AP.ordInvTransformData = function (newData) {
   const data = this.Super('transformData', arguments) || newData;
@@ -1192,38 +1201,24 @@ AP.ordInvTransformData = function (newData) {
     const arrayBase = String(base).replaceAll(' ', '').split(',');
     return arrayCompare.some((id) => arrayBase.includes(String(id).trim()));
   };
+  const reselected = grid.changedTrxType && grid.editedSelectedRecords && grid.editedSelectedRecords.length >= 1;
+  grid._aprmDeliveredAmounts = new Map();
   for (let i = 0; i < data.length; i++) {
     const record = data[i];
     const ids = AP.orderAndRemoveDuplicates(record.id);
     record.id = ids;
     record.invoiceNo = AP.orderAndRemoveDuplicates(record.invoiceNo);
     record.salesOrderNo = AP.orderAndRemoveDuplicates(record.salesOrderNo);
-    if (grid.changedTrxType && grid.editedSelectedRecords && grid.editedSelectedRecords.length >= 1) {
-      let isSelected = false;
-      let curAmount = isNum(record.amount) ? bd(record.amount) : ZERO();
-      const curOutstandingAmt = isNum(record.outstandingAmount) ? bd(record.outstandingAmount) : ZERO();
-      for (let j = 0; j < grid.editedSelectedRecords.length; j++) {
-        const selectedRecord = grid.editedSelectedRecords[j];
-        if (checkContainsAny(ids, selectedRecord.ids)) {
-          isSelected = true;
-          const curPending = curOutstandingAmt.subtract(curAmount);
-          const availableAmt = bd(selectedRecord.amount);
-          if (availableAmt.subtract(curPending).signum() === 1) {
-            curAmount = ZERO().add(curOutstandingAmt);
-            selectedRecord.amount = num(availableAmt.subtract(curPending).toString());
-          } else {
-            curAmount = curAmount.add(availableAmt);
-            selectedRecord.amount = 0;
-          }
-          if (selectedRecord.Writeoff) {
-            record.Writeoff = true;
-          }
-        }
-      }
-      if (isSelected) {
-        // Delivered as selected, as Classic adds it to the grid's selection.
-        record.obSelected = true;
-        record.amount = num(curAmount.toString());
+    if (!reselected) {
+      continue;
+    }
+    const matches = grid.editedSelectedRecords.filter((selected) => checkContainsAny(ids, selected.ids));
+    if (matches.length > 0) {
+      // Delivered as selected, as Classic adds it to the grid's selection, with the amount the server sends.
+      record.obSelected = true;
+      grid._aprmDeliveredAmounts.set(ids, isNum(record.amount) ? record.amount : 0);
+      if (matches.some((selected) => selected.Writeoff)) {
+        record.Writeoff = true;
       }
     }
   }
