@@ -544,11 +544,16 @@ The same applies to `doReturn(new Object[] { entity }).when(scroller).get()`: us
 
 ### 9. `OBCriteria.setFetchSize()` removed
 
-`OBCriteria.setFetchSize(int)` no longer exists. It was a Hibernate Criteria hint that had no JPA equivalent in the migrated implementation.
+**When it breaks:** Compile · **When:** Post · **How:** Assisted
+
+`OBCriteria.setFetchSize(int)` no longer exists. On Etendo 26 `OBCriteria` inherited it from Hibernate's legacy Criteria API, which Hibernate 6 removed, and the new `OBCriteria` does not offer it.
+
+!!! warning "An `OBCriteria` scroll reads the whole result"
+    The fetch size is not only a performance hint. With PostgreSQL, a `ScrollMode.FORWARD_ONLY` scroll reads the rows in batches only when a fetch size is set. Without one, the driver loads the whole result into memory before the first `next()`, which can exhaust the heap on large tables. An `OBCriteria` query now always behaves that way. If you need batches, use `OBQuery`, which keeps `setFetchSize(int)`.
 
 #### How to migrate
 
-Remove the call entirely — it was a performance hint and the query will still execute correctly without it:
+If the result is small, or the query does not scroll, remove the call:
 
 ```java title="Before"
 OBCriteria<MyEntity> criteria = OBDal.getInstance().createCriteria(MyEntity.class);
@@ -557,8 +562,28 @@ criteria.setFetchSize(1000);
 
 ```java title="After"
 OBCriteria<MyEntity> criteria = OBDal.getInstance().createCriteria(MyEntity.class);
-// setFetchSize removed — no replacement needed
+// setFetchSize removed: the whole result is read at once
 ```
+
+If the code scrolls over many rows, move it to `OBQuery` and keep the fetch size:
+
+```java title="Before"
+OBCriteria<StorageDetail> criteria = OBDal.getInstance().createCriteria(StorageDetail.class);
+criteria.setFilterOnReadableOrganization(false);
+criteria.setFetchSize(1000);
+ScrollableResults scroll = criteria.scroll(ScrollMode.FORWARD_ONLY);
+```
+
+```java title="After"
+OBQuery<StorageDetail> query = OBDal.getInstance().createQuery(StorageDetail.class, "");
+query.setFilterOnReadableOrganization(false);
+query.setFetchSize(1000);
+ScrollableResults scroll = query.scroll(ScrollMode.FORWARD_ONLY);
+```
+
+Tests that mock the old code must then mock `createQuery(...)` instead of `createCriteria(...)`, including `setFetchSize(anyInt())`, which returns the `OBQuery`.
+
+`OBQuery.setFetchSize(int)` and the Hibernate `Query.setFetchSize(int)` are unchanged: keep those calls.
 
 ---
 
