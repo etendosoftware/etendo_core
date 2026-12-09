@@ -544,11 +544,16 @@ The same applies to `doReturn(new Object[] { entity }).when(scroller).get()`: us
 
 ### 9. `OBCriteria.setFetchSize()` removed
 
-`OBCriteria.setFetchSize(int)` no longer exists. It was a Hibernate Criteria hint that had no JPA equivalent in the migrated implementation.
+**When it breaks:** Compile · **When:** Post · **How:** Assisted
+
+`OBCriteria.setFetchSize(int)` no longer exists. On Etendo 26 `OBCriteria` inherited it from Hibernate's legacy Criteria API, which Hibernate 6 removed, and the new `OBCriteria` does not offer it.
+
+!!! warning "An `OBCriteria` scroll reads the whole result"
+    The fetch size is not only a performance hint. With PostgreSQL, a `ScrollMode.FORWARD_ONLY` scroll reads the rows in batches only when a fetch size is set. Without one, the driver loads the whole result into memory before the first `next()`, which can exhaust the heap on large tables. An `OBCriteria` query now always behaves that way. If you need batches, use `OBQuery`, which keeps `setFetchSize(int)`.
 
 #### How to migrate
 
-Remove the call entirely — it was a performance hint and the query will still execute correctly without it:
+If the result is small, or the query does not scroll, remove the call:
 
 ```java title="Before"
 OBCriteria<MyEntity> criteria = OBDal.getInstance().createCriteria(MyEntity.class);
@@ -557,8 +562,28 @@ criteria.setFetchSize(1000);
 
 ```java title="After"
 OBCriteria<MyEntity> criteria = OBDal.getInstance().createCriteria(MyEntity.class);
-// setFetchSize removed — no replacement needed
+// setFetchSize removed: the whole result is read at once
 ```
+
+If the code scrolls over many rows, move it to `OBQuery` and keep the fetch size:
+
+```java title="Before"
+OBCriteria<StorageDetail> criteria = OBDal.getInstance().createCriteria(StorageDetail.class);
+criteria.setFilterOnReadableOrganization(false);
+criteria.setFetchSize(1000);
+ScrollableResults scroll = criteria.scroll(ScrollMode.FORWARD_ONLY);
+```
+
+```java title="After"
+OBQuery<StorageDetail> query = OBDal.getInstance().createQuery(StorageDetail.class, "");
+query.setFilterOnReadableOrganization(false);
+query.setFetchSize(1000);
+ScrollableResults scroll = query.scroll(ScrollMode.FORWARD_ONLY);
+```
+
+Tests that mock the old code must then mock `createQuery(...)` instead of `createCriteria(...)`, including `setFetchSize(anyInt())`, which returns the `OBQuery`.
+
+`OBQuery.setFetchSize(int)` and the Hibernate `Query.setFetchSize(int)` are unchanged: keep those calls.
 
 ---
 
@@ -973,6 +998,49 @@ public void testSameReferencedInventoryInDifferentBinsNotPossible() throws Excep
 
 Keep the existing assertion calls (`org.junit.Assert.*` still works in JUnit 5 tests) so that only the test lifecycle changes, not what the test checks. Pure Mockito unit tests that do not extend `OBBaseTest`/`WeldBaseTest` keep working under JUnit 4, but migrating them too is recommended.
 
+#### `MockitoExtension` checks stubbings per test
+
+`@RunWith(MockitoJUnitRunner.class)` is a JUnit 4 runner, so a JUnit 5 class uses `@ExtendWith(MockitoExtension.class)` instead (see the table above). Both default to strict stubs, but they check them differently:
+
+| | `MockitoJUnitRunner` | `MockitoExtension` |
+|---|---|---|
+| Unused stubbing | Checked once per class, and reported only when the whole class passed. A stubbing in `@Before` is fine if **any** test uses it. | Checked **per test**. A stubbing made in `@BeforeEach` that the test does not use fails it with `UnnecessaryStubbingException`. |
+| `when(mock.method(otherArgs))` while `method` is already stubbed with different arguments | Allowed | Fails with `PotentialStubbingProblem` |
+
+So a shared `setUp()` that stubs what only some tests need passes under the runner and fails under the extension, with no change in the code under test. Fix the stubbings with these rules, and avoid `@MockitoSettings(strictness = Strictness.LENIENT)` on the whole class, which also hides stubbings that are really unused:
+
+1. A stubbing that only some tests need moves into those tests (or a helper they call).
+2. A stubbing of shared setup that not every test reads stays in `setUp()` and becomes `lenient()`.
+3. A second stubbing of a method already stubbed with other arguments uses `doReturn(...).when(mock).method(...)`, which does not call the method.
+
+```java title="Before (fails under MockitoExtension)"
+@BeforeEach
+void setUp() {
+  when(propertiesProvider.getOpenbravoProperties()).thenReturn(props); // only add() tests read it
+  when(dal.get(Note.class, NOTE_ID)).thenReturn(note);
+}
+
+@Test
+void recordIsChecked() {
+  when(dal.get(Object.class, RECORD_ID)).thenReturn(record);         // PotentialStubbingProblem
+  ...
+}
+```
+
+```java title="After"
+@BeforeEach
+void setUp() {
+  lenient().when(propertiesProvider.getOpenbravoProperties()).thenReturn(props);
+  when(dal.get(Note.class, NOTE_ID)).thenReturn(note);
+}
+
+@Test
+void recordIsChecked() {
+  doReturn(record).when(dal).get(Object.class, RECORD_ID);
+  ...
+}
+```
+
 !!! warning "Suite order is not guaranteed"
     A JUnit 5 `@Suite` runs nested suites first, then JUnit 4 classes, then JUnit 5 classes, whatever the order in `@SelectClasses`. A JUnit 4 `@RunWith(Suite.class)` ran them in the listed order. Tests must not depend on data left by, or absent because of, other tests: commit only what you clean up afterwards, and roll back the rest.
 
@@ -1096,6 +1164,42 @@ OBDal.getInstance().flush();
 ```
 
 Search your module (including `src-test`, where test cleanups often refresh and delete) for `OBDal.getInstance().remove(` on objects that belong to a parent's child list, and check whether the parent was refreshed or its list was read in the same session. There is no option to refresh only the object without its lists: Hibernate 6 runs the cascade and the reload inside `Session.refresh()`.
+
+---
+
+### 23. HQL: an association compared with an ID string
+
+**When it breaks:** Runtime · **When:** Pre · **How:** Assisted
+
+Hibernate 6 types HQL strictly: an association (a property that points to another entity) can only be compared with an entity of that type. Hibernate 5 accepted comparing it with the ID as a string. Hibernate 6 fails when the query is created:
+
+```text
+SemanticException: Cannot compare left expression of type 'FIN_Payment' with right expression of type 'java.lang.String'
+```
+
+#### How to migrate
+
+Compare the association's `id` with a bound parameter, or pass the entity itself. Both forms already work on Hibernate 5, so the change can be made before the upgrade:
+
+```java title="Before"
+hql.append(" where payment = '").append(payment.getId()).append("'");
+final Query query = session.createQuery(hql.toString());
+```
+
+```java title="After"
+hql.append(" where payment.id = :paymentId");
+final Query<Integer> query = session.createQuery(hql.toString(), Integer.class);
+query.setParameter("paymentId", payment.getId());
+```
+
+```java title="After (alternative: pass the entity)"
+hql.append(" where payment = :payment");
+query.setParameter("payment", payment);
+```
+
+The same applies to a parameter that holds an ID: `where e.businessPartner = :bpId` becomes `where e.businessPartner.id = :bpId`. A bound parameter is preferred over `payment.id = '...'` with the value concatenated: the query text stays the same for every value and the value cannot change the query.
+
+Look for HQL that compares a property with a quoted value or an ID parameter, in Java (`" = '" + x.getId()`, `= :...Id`) and in HQL stored in the Application Dictionary (where clauses of tabs, selectors and HQL-based data sources).
 
 ---
 
