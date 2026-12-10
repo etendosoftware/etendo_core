@@ -891,6 +891,7 @@ if (errorStream == null) {
 
 - `uniqueResult()` returns the entity type `E` of `OBCriteria<E>`. The usual cast `(Order) criteria.uniqueResult()` still compiles (it is simply redundant now), and `Order order = criteria.uniqueResult();` works without a cast.
 - When a projection is set (`setProjection(...)`: count, max, sum, …), the result is not an entity, so it must be read with `uniqueResult(Class)`. Calling `uniqueResult()` with a projection set throws `OBException: Projection must not be set to use this method`.
+- Without a projection, `uniqueResult(Class)` and `list(Class)` also accept the queried entity class (or a supertype of it) and return the same as `uniqueResult()` and `list()`, as a Hibernate typed query does. So `criteria.uniqueResult(Order.class)` and `(Order) criteria.uniqueResult()` are equivalent. Only a non-entity class without a projection (for example `uniqueResult(Long.class)` with no `setProjection`) throws `OBException: Projection must be set to use this method ...`.
 
 #### How to migrate
 
