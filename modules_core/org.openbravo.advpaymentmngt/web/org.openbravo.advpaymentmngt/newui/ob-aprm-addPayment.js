@@ -32,6 +32,21 @@ const ONPROCESS_HANDLER = 'org.openbravo.advpaymentmngt.actionHandler.AddPayment
 
 const AP = {};
 
+// The parameter grids whose first load ended in this opening of the dialog.
+const loadedGrids = new Set();
+
+/**
+ * Classic tryToUpdateActualExpected: the amounts are recomputed from the selected rows only once the Order/Invoices
+ * grid has loaded. Before that nothing is selected yet, so the G/L items or credit grid (which may load first) would
+ * reset Actual Payment to 0 and the invoices grid would then distribute 0 instead of the document's pending amount.
+ */
+AP.tryToUpdateActualExpected = (form, view, loadedGrid) => {
+  loadedGrids.add(loadedGrid);
+  if (loadedGrids.has('order_invoice')) {
+    AP.updateActualExpected(form, view);
+  }
+};
+
 AP.trxtype = (form) => (form.getItem('trxtype') ? form.getItem('trxtype').getValue() : '');
 AP.grid = (form, param) => form.getItem(param).canvas.viewGrid;
 
@@ -1128,7 +1143,7 @@ OB.APRM.AddPayment.orderInvoiceOnLoadGrid = OB.NewUI.newUiSignature((grid, view,
     } else {
       AP.updateInvOrderTotal(form, grid);
     }
-    AP.updateActualExpected(form, view);
+    AP.tryToUpdateActualExpected(form, view, 'order_invoice');
   });
 });
 OB.APRM.AddPayment.glitemsOnLoadGrid = OB.NewUI.newUiSignature((grid, view, parameters) => {
@@ -1145,7 +1160,7 @@ OB.APRM.AddPayment.glitemsOnLoadGrid = OB.NewUI.newUiSignature((grid, view, para
   }
   AP.afterGridSettle(grid, 'glitem', () => {
     AP.updateGLItemsTotal(form, null, 0, false);
-    AP.updateActualExpected(form, view);
+    AP.tryToUpdateActualExpected(form, view, 'glitem');
   });
 });
 OB.APRM.AddPayment.creditOnLoadGrid = OB.NewUI.newUiSignature((grid, view, parameters) => {
@@ -1158,7 +1173,7 @@ OB.APRM.AddPayment.creditOnLoadGrid = OB.NewUI.newUiSignature((grid, view, param
     const selected = grid.getSelectedRecords ? grid.getSelectedRecords() : [];
     AP.seedPreselectedCredit(form, grid, selected);
     AP.updateCreditTotal(form);
-    AP.updateActualExpected(form, view);
+    AP.tryToUpdateActualExpected(form, view, 'credit_to_use');
   });
 });
 // Classic: removing a G/L item row recomputes the G/L items total.
