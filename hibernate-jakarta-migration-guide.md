@@ -999,6 +999,43 @@ public void testSameReferencedInventoryInDifferentBinsNotPossible() throws Excep
 
 Keep the existing assertion calls (`org.junit.Assert.*` still works in JUnit 5 tests) so that only the test lifecycle changes, not what the test checks. Pure Mockito unit tests that do not extend `OBBaseTest`/`WeldBaseTest` keep working under JUnit 4, but migrating them too is recommended.
 
+#### A subclass `setUp()` replaces `OBBaseTest.setUp()`
+
+`OBBaseTest.setUp()` sets the test user context (`OBContext`). A subclass that declares its own `setUp()` overrides it, in JUnit 4 and JUnit 5 alike, so the base `setUp()` does not run unless the subclass calls it. The core does not log in a test user on its own: a test that replaces `setUp()` without calling `super.setUp()` runs with no `OBContext`.
+
+- A test that uses the database or the DAL calls `super.setUp()` first, then adds its own setup.
+- A pure Mockito test that mocks `OBDal`, `OBContext`, `ModelProvider` and similar classes statically uses nothing from the base classes. It should not extend `OBBaseTest` or `WeldBaseTest`: their lifecycle initializes the DAL around the test's own mocks.
+
+```java title="Before"
+public class MyHandlerTest extends WeldBaseTest {
+  @BeforeEach
+  public void setUp() {
+    mockedOBDal = mockStatic(OBDal.class);   // base setUp() never runs
+  }
+}
+```
+
+```java title="After (uses the database)"
+public class MyHandlerTest extends WeldBaseTest {
+  @Override
+  @BeforeEach
+  public void setUp() throws Exception {
+    super.setUp();
+    ...
+  }
+}
+```
+
+```java title="After (pure Mockito)"
+@ExtendWith(MockitoExtension.class)
+public class MyHandlerTest {
+  @BeforeEach
+  public void setUp() {
+    mockedOBDal = mockStatic(OBDal.class);
+  }
+}
+```
+
 #### `MockitoExtension` checks stubbings per test
 
 `@RunWith(MockitoJUnitRunner.class)` is a JUnit 4 runner, so a JUnit 5 class uses `@ExtendWith(MockitoExtension.class)` instead (see the table above). Both default to strict stubs, but they check them differently:
