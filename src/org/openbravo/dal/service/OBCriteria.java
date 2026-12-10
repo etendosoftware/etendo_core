@@ -139,11 +139,34 @@ public class OBCriteria<E extends BaseOBObject> {
     return query.getResultList();
   }
 
+  /**
+   * Execute the query and return the list of results typed as the given class.
+   * <p>
+   * With a projection set, {@code className} is the type of the projected values (for example
+   * {@code Long.class} for a count). Without a projection, {@code className} must be the queried
+   * entity class or one of its supertypes, and the result is the same as {@link #list()}, like a
+   * Hibernate typed query ({@code session.createQuery(hql, Order.class)}).
+   *
+   * @param className
+   *          the type of the results
+   * @return the list of results
+   * @throws OBException
+   *           if no projection is set and {@code className} is not a supertype of the entity
+   */
+  @SuppressWarnings("unchecked")
   public <F> List<F> list(Class<F> className) {
     if (projection != null) {
       return executeProjectionQuery(className);
-    } else {
-      throw new OBException("Projection must be set to use this method");
+    }
+    checkEntityResultClass(className);
+    return (List<F>) list();
+  }
+
+  private void checkEntityResultClass(Class<?> className) {
+    if (className == null || !className.isAssignableFrom(entityClass)) {
+      throw new OBException("Projection must be set to use this method with class "
+          + (className == null ? null : className.getName()) + " on entity "
+          + entityClass.getName());
     }
   }
 
@@ -317,21 +340,32 @@ public class OBCriteria<E extends BaseOBObject> {
   }
 
   /**
-   * Execute the query expecting a single result
+   * Execute the query expecting a single result, typed as the given class.
+   * <p>
+   * With a projection set, {@code className} is the type of the projected value (for example
+   * {@code Long.class} for a count). Without a projection, {@code className} must be the queried
+   * entity class or one of its supertypes, and the result is the same as {@link #uniqueResult()}.
+   *
+   * @param className
+   *          the type of the result
+   * @return the single result, or null if there is none
+   * @throws OBException
+   *           if no projection is set and {@code className} is not a supertype of the entity
    */
+  @SuppressWarnings("unchecked")
   public <F> F uniqueResult(Class<F> className) {
-    if (projection != null) {
-      List<?> results = list(className);
-      if (results.isEmpty()) {
-        return null;
-      }
-      if (results.size() > 1) {
-        throw new RuntimeException("Query returned more than one result");
-      }
-      return (F) results.get(0);
-    } else {
-      throw new OBException("Projection must be set to use this method");
+    if (projection == null) {
+      checkEntityResultClass(className);
+      return (F) uniqueResult();
     }
+    List<?> results = list(className);
+    if (results.isEmpty()) {
+      return null;
+    }
+    if (results.size() > 1) {
+      throw new RuntimeException("Query returned more than one result");
+    }
+    return (F) results.get(0);
   }
 
   /**

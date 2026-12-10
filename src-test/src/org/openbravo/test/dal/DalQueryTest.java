@@ -23,6 +23,9 @@
 package org.openbravo.test.dal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -36,12 +39,15 @@ import org.hibernate.query.Query;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.openbravo.base.exception.OBException;
 import org.openbravo.base.exception.OBSecurityException;
 import org.openbravo.base.provider.OBProvider;
+import org.openbravo.base.structure.BaseOBObject;
 import org.openbravo.dal.core.OBContext;
 import org.openbravo.dal.service.OBCriteria;
 import org.openbravo.dal.service.OBDal;
 import org.openbravo.dal.service.OBQuery;
+import org.openbravo.dal.service.Projections;
 import org.openbravo.dal.service.Restrictions;
 import org.openbravo.model.ad.domain.ModelImplementation;
 import org.openbravo.model.ad.domain.ModelImplementationMapping;
@@ -250,5 +256,46 @@ public class DalQueryTest extends OBBaseTest {
         log.debug(((MaterialTransaction) o).getIdentifier());
       }
     }
+  }
+
+  /**
+   * Tests that the typed {@link OBCriteria#uniqueResult(Class)} and {@link OBCriteria#list(Class)}
+   * accept the queried entity class (or a supertype) when no projection is set, and return the same
+   * as the untyped methods.
+   */
+  @Test
+  public void testKCriteriaTypedResultWithEntityClass() {
+    setSystemAdministratorContext();
+    final Currency euro = createEuroCriteria().uniqueResult();
+    assertNotNull(euro);
+    assertSame(euro, createEuroCriteria().uniqueResult(Currency.class));
+    assertSame(euro, createEuroCriteria().uniqueResult(BaseOBObject.class));
+
+    final List<Currency> currencies = OBDal.getInstance().createCriteria(Currency.class).list();
+    final List<Currency> typedCurrencies = OBDal.getInstance()
+        .createCriteria(Currency.class)
+        .list(Currency.class);
+    assertEquals(currencies, typedCurrencies);
+  }
+
+  /**
+   * Tests that a typed read with a non-entity class and no projection still fails, and that a
+   * typed read with a projection still returns the projected value.
+   */
+  @Test
+  public void testLCriteriaTypedResultWithProjection() {
+    setSystemAdministratorContext();
+    assertThrows(OBException.class, () -> createEuroCriteria().uniqueResult(Long.class));
+    assertThrows(OBException.class, () -> createEuroCriteria().list(Long.class));
+
+    final OBCriteria<Currency> countCriteria = createEuroCriteria();
+    countCriteria.setProjection(Projections.rowCount());
+    assertEquals(1L, countCriteria.uniqueResult(Long.class));
+  }
+
+  private OBCriteria<Currency> createEuroCriteria() {
+    final OBCriteria<Currency> criteria = OBDal.getInstance().createCriteria(Currency.class);
+    criteria.add(Restrictions.eq(Currency.PROPERTY_ISOCODE, "EUR"));
+    return criteria;
   }
 }
