@@ -114,7 +114,7 @@ public class OBBaseTest {
   final DalCleanupExtension dalCleanupWatcher = new DalCleanupExtension();
 
   /**
-   * Called by the extension after @BeforeEach has completed and OBContext is initialized.
+   * Called by the extension after @BeforeEach has completed (setUp() sets the test user context).
    * This ensures the test environment is fully ready before the test executes.
    */
   protected void beforeTestExecution(ExtensionContext context) {
@@ -127,12 +127,11 @@ public class OBBaseTest {
       log.info("*** Starting test case: " + getTestName(context));
     }
 
-    // Ensure setUp() logic runs even if @BeforeEach wasn't called
-    // (e.g., Arquillian JUnit 5 may skip @BeforeEach methods)
+    // The DAL must be initialized even when a subclass overrides setUp() without calling
+    // super.setUp(). The test user login is not done here: it is set by setUp(), so a test that
+    // replaces setUp() gets no OBContext unless it sets one itself (as in Etendo 26). Logging in
+    // here ran after the test's own @BeforeEach and broke tests that mock the DAL statically.
     ensureDalInitialized();
-    if (OBContext.getOBContext() == null) {
-      setTestUserContext();
-    }
     if (shouldMockServletContext() && DalContextListener.getServletContext() == null) {
       setMockServletContext();
     }
