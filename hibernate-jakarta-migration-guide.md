@@ -1174,7 +1174,13 @@ Use the database function's return type (`NUMERIC` → `BIG_DECIMAL`, `VARCHAR` 
 !!! warning "Behavior change"
     `OBDal.refresh()` itself did not change: it still calls Hibernate's `Session.refresh()`. What changed is Hibernate. Child lists (for example `Order.getOrderLineList()`) are mapped with `cascade="all,delete-orphan"`, so a refresh cascades to them. Hibernate 5 reloaded at most one of those lists during the refresh and left the rest unloaded until first use. **Hibernate 6 reloads every child list immediately.** After a refresh you read the same data as before; what differs is that the lists are now in memory.
 
-The visible effect is on code that refreshes a parent and then deletes one of its children with `OBDal.remove(child)` while the child is still in the parent's list. When the session is flushed, Hibernate finds the deleted child in a loaded list with cascade and fails:
+A refresh of a header with many lines also costs more now, because all its lines are loaded.
+
+There are two visible effects, both on deletes.
+
+#### Deleting a child that is still in a loaded list
+
+Code that refreshes a parent and then deletes one of its children with `OBDal.remove(child)`, while the child is still in the parent's list, fails when the session is flushed: Hibernate finds the deleted child in a loaded list with cascade.
 
 ```text
 deleted object would be re-saved by cascade (remove deleted object from associations)
@@ -1182,11 +1188,7 @@ deleted object would be re-saved by cascade (remove deleted object from associat
 
 In Etendo 26 the same code usually worked only because the list was not loaded. It already failed in Etendo 26 whenever the list had been read before the delete.
 
-A refresh of a header with many lines also costs more now, because all its lines are loaded.
-
-#### How to migrate
-
-Take the child out of its parent's list before removing it. This is the pattern Hibernate documents, and it works on both versions:
+**How to migrate:** take the child out of its parent's list before removing it. This is the pattern Hibernate documents, and it works on both versions:
 
 ```java title="Before"
 OBDal.getInstance().refresh(order);
@@ -1201,7 +1203,42 @@ OBDal.getInstance().remove(line);
 OBDal.getInstance().flush();
 ```
 
-Search your module (including `src-test`, where test cleanups often refresh and delete) for `OBDal.getInstance().remove(` on objects that belong to a parent's child list, and check whether the parent was refreshed or its list was read in the same session. There is no option to refresh only the object without its lists: Hibernate 6 runs the cascade and the reload inside `Session.refresh()`.
+#### Deleting a parent leaves the children created after the refresh
+
+A child saved with only `child.setParent(parent)` is not added to the parent's list in memory. When the parent was refreshed before the child existed, its list was loaded without the child and stays that way. `OBDal.remove(parent)` cascades over the list in memory, so the child is not deleted, and the flush fails on the database foreign key:
+
+```text
+ERROR: update or delete on table "m_rappel" violates foreign key constraint "m_rappel_m_rappel_scale" on table "m_rappel_scale"
+```
+
+In Etendo 26 the refresh left these lists unloaded, so the delete cascade read them from the database and found the child. Children created by database code (for example the taxes and payment plan that `C_Invoice_Post` creates) are never in the list in memory either.
+
+**How to migrate:** refresh the parent right before removing it, so the cascade sees the children that exist in the database. This works on both versions and also covers children created by database code:
+
+```java title="Before"
+VolumeDiscount rappel = createRappel();        // save, flush, refresh(rappel)
+DiscountScale scale = createScale(rappel);     // scale.setVolumeDiscount(rappel), save, flush
+...
+OBDal.getInstance().remove(rappel);
+OBDal.getInstance().flush();                   // fails on Hibernate 6: the scale is still there
+```
+
+```java title="After"
+OBDal.getInstance().refresh(rappel);           // reloads the scale list from the database
+OBDal.getInstance().remove(rappel);
+OBDal.getInstance().flush();
+```
+
+Adding the child to the parent's list when you create it (`rappel.getPricingVolumeDiscountScaleList().add(scale)`) also works, but only for children created in Java.
+
+#### Finding the affected code
+
+Search your module (including `src-test`, where test cleanups often refresh and delete) for `OBDal.getInstance().remove(`:
+
+- on an object that belongs to a parent's child list: check whether the parent was refreshed or its list was read in the same session (first case);
+- on a parent: check whether it was refreshed before some of its children were created in the same session (second case).
+
+There is no option to refresh only the object without its lists: Hibernate 6 runs the cascade and the reload inside `Session.refresh()`.
 
 ---
 
