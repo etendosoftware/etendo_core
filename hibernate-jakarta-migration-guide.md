@@ -1278,6 +1278,51 @@ Look for HQL that compares a property with a quoted value or an ID parameter, in
 
 ---
 
+### 24. JDBC errors are no longer wrapped in an extra `PersistenceException`
+
+**When it breaks:** Runtime (behavior change) · **When:** Pre · **How:** Assisted
+
+!!! warning "Behavior change"
+    Hibernate 5 converted a database error raised by a query or a flush (`Query.list()`, `uniqueResult()`, `executeUpdate()`, `OBDal.flush()`, commit) into a **new** `PersistenceException` that wraps the Hibernate exception. Since Hibernate 6.2 the Hibernate exception (`GenericJDBCException`, `ConstraintViolationException`, ...) is thrown **as it is**: it already extends `PersistenceException`, so there is no extra wrapper ([HHH-15797](https://hibernate.atlassian.net/browse/HHH-15797), fixed in 6.2.0: "don't wrap `HibernateException` in `PersistenceException` b/c it is one already. Note that change 3 potentially breaks user programs").
+
+The exception chain is one level shorter:
+
+| | Thrown | `getCause()` | `getCause().getCause()` |
+|---|---|---|---|
+| Hibernate 5 | `PersistenceException` | `GenericJDBCException` | `PSQLException` |
+| Hibernate 6 | `GenericJDBCException` | `PSQLException` | `null` |
+
+`catch (PersistenceException e)` still catches it. What breaks is code that walks a fixed number of causes to reach the database message, for example to show the text raised by a PL/SQL function:
+
+```java
+} catch (PersistenceException e) {
+  String message = e.getCause().getCause().getMessage();   // NullPointerException on Hibernate 6
+```
+
+The `NullPointerException` is thrown inside the `catch` block, so the error handling that follows it (rollback, message to the user) does not run.
+
+The same issue also changed the message of the Hibernate exception itself: it now ends with the SQL statement (`could not execute statement [ERROR: ...] [delete from M_Rappel where M_Rappel_ID=?]`). Code that parses `e.getMessage()` of the Hibernate exception gets that extra text. The message of the database exception (`PSQLException`) did not change.
+
+#### How to migrate
+
+Take the database message from the root cause instead of a fixed depth. `ExceptionUtils.getRootCause()` (Apache Commons Lang 3, shipped with Etendo) returns the deepest cause on both versions, so the change can be made before the upgrade:
+
+```java title="Before"
+} catch (PersistenceException e) {
+  String message = e.getCause().getCause().getMessage();
+```
+
+```java title="After"
+import org.apache.commons.lang3.exception.ExceptionUtils;
+...
+} catch (PersistenceException e) {
+  String message = ExceptionUtils.getRootCause(e).getMessage();
+```
+
+Search your module for `getCause().getCause()` (and deeper chains) in code that handles exceptions from queries, `OBDal.flush()` or commits, and for code that parses `getMessage()` of a `PersistenceException` or `JDBCException`.
+
+---
+
 _More migration changes will be added to this guide as the migration progresses._
 
 ---
