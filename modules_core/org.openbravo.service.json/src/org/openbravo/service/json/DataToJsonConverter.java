@@ -73,8 +73,9 @@ public class DataToJsonConverter {
   private final SimpleDateFormat xmlDateTimeFormat = JsonUtils.createDateTimeFormat();
   private final SimpleDateFormat jsTimeFormat = JsonUtils.createJSTimeFormat();
   // private final static SimpleDateFormat xmlTimeFormat = JsonUtils.createTimeFormat();
-  private final static SimpleDateFormat xmlTimeFormatWithoutMTOffset = JsonUtils
-      .createTimeFormatWithoutGMTOffset();
+  // Shared by every instance, so it must not be a single SimpleDateFormat (not thread-safe).
+  private static final ThreadLocal<SimpleDateFormat> xmlTimeFormatWithoutMTOffset = ThreadLocal
+      .withInitial(JsonUtils::createTimeFormatWithoutGMTOffset);
 
   // additional properties to return as a flat list
   private List<String> additionalProperties = new ArrayList<String>();
@@ -346,7 +347,7 @@ public class DataToJsonConverter {
         Timestamp localTime = (Timestamp) value;
         Date UTCTime = convertToUTC(localTime);
 
-        return xmlTimeFormatWithoutMTOffset.format(UTCTime);
+        return xmlTimeFormatWithoutMTOffset.get().format(UTCTime);
       } else if (property.getDomainType() instanceof AbsoluteTimeDomainType) {
         final String formattedValue = jsTimeFormat.format(value);
         return JsonUtils.convertToCorrectXSDFormat(formattedValue);
