@@ -480,7 +480,11 @@ OB.APRM.AddPayment.orderInvoiceOnLoadGrid = function(grid) {
   if (grid.obaprmAllRecordsSelectedByUser) {
     delete grid.obaprmAllRecordsSelectedByUser;
   }
-  if ((issotrx || !payment) && grid.selectedIds.length === 0) {
+  if (
+    (issotrx || !payment) &&
+    grid.selectedIds.length === 0 &&
+    !grid.obaprmUserClearedSelection
+  ) {
     OB.APRM.AddPayment.distributeAmount(this.view, this.view.theForm, false);
   } else {
     OB.APRM.AddPayment.updateInvOrderTotal(this.view.theForm, grid);
@@ -599,6 +603,9 @@ OB.APRM.AddPayment.distributeAmount = function(
     showMessageProperty,
     showMessage,
     message;
+
+  // Distributing again replaces the selection, so the previous user's deselection does not apply anymore
+  delete orderInvoice.obaprmUserClearedSelection;
 
   if (autoDistributeAmt !== 'N' && autoDistributeAmt !== '"N"') {
     hasPartialData = orderInvoice.data.cachedRows < orderInvoice.data.totalRows;
@@ -890,6 +897,13 @@ OB.APRM.AddPayment.selectionChanged = function(record, state) {
       200
     );
     this.Super('selectionChanged', arguments);
+    // Remember if the user left the grid without any selected row, so the amount is not
+    // distributed again (and the rows selected again) when the grid is reloaded by a sort or a filter
+    if (orderInvoice.selectedIds.length === 0) {
+      orderInvoice.obaprmUserClearedSelection = true;
+    } else {
+      delete orderInvoice.obaprmUserClearedSelection;
+    }
   }
 };
 
