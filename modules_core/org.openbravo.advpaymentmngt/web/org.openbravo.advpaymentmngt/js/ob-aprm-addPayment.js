@@ -19,10 +19,22 @@
 OB.APRM.AddPayment = {
   ordInvDataArrived: function(startRow, endRow) {
     var i,
+      rowNum,
       selectedRecords = this.getSelectedRecords();
     this.Super('dataArrived', arguments);
+    // The amounts assigned by the distribution (or typed by the user) are kept as edit values of the
+    // grid, while the records keep the value received from the server (amount = 0). The existing
+    // edit values must take precedence, otherwise the amounts already assigned to the selected rows
+    // are reset to 0 each time a new page of data arrives.
     for (i = 0; i < selectedRecords.length; i++) {
-      this.setEditValues(this.getRecordIndex(selectedRecords[i]), selectedRecords[i]);
+      rowNum = this.getRecordIndex(selectedRecords[i]);
+      if (rowNum >= 0) {
+        this.setEditValues(rowNum, isc.addProperties({}, selectedRecords[i], this.getEditValues(rowNum)));
+      }
+    }
+    // Keep the totals in sync with the amounts that are actually set in the rows
+    if (this.view && this.view.theForm) {
+      OB.APRM.AddPayment.updateInvOrderTotal(this.view.theForm, this);
     }
     if (this._aprmAutoDistributeInProgress && this._aprmAddPaymentView && this._aprmAddPaymentForm) {
       var grid = this;
@@ -581,6 +593,7 @@ OB.APRM.AddPayment.distributeAmount = function(
     hasPartialData = false,
     writeoff,
     amt,
+    editedAmount,
     outstandingAmount,
     i,
     showMessageProperty,
@@ -681,8 +694,16 @@ OB.APRM.AddPayment.distributeAmount = function(
           !onActualPaymentChange &&
           orderInvoice.getRecord(i).obSelected
         ) {
+          // The amount assigned in this session is kept as an edit value, the record only holds the
+          // amount already saved in the payment. Use the edit value when there is one, otherwise the
+          // rows selected by a previous distribution would be taken as 0.
+          editedAmount = orderInvoice.getEditValues(i).amount;
           outstandingAmount = new BigDecimal(
-            String(orderInvoice.getRecord(i).amount)
+            String(
+              editedAmount !== undefined && editedAmount !== null
+                ? editedAmount
+                : orderInvoice.getRecord(i).amount
+            )
           );
         } else if (outstandingAmount.signum() < 0 && amount.signum() < 0) {
           if (Math.abs(outstandingAmount) > Math.abs(amount)) {
