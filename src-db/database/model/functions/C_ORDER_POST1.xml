@@ -513,6 +513,23 @@
         IF (v_DocSubTypeSO IN ('WR', 'WI')) THEN
           RAISE_APPLICATION_ERROR(-20000, '@ActionNotSupported@');
         END IF;
+        -- Sales orders cannot be reactivated if any of their stock reservations has released quantity,
+        -- as it has already been consumed by a delivery and such a reservation can neither be deleted
+        -- nor edited afterwards, which would leave the order lines impossible to remove.
+        -- (WP subtype is excluded because its reactivation cancels its own shipments)
+        IF (v_IsSOTrx = 'Y' AND COALESCE(v_DocSubTypeSO, 'EMPTY') <> 'WP') THEN
+          SELECT COUNT(1)
+            INTO v_Aux
+          FROM DUAL
+          WHERE EXISTS (SELECT 1
+                        FROM M_RESERVATION R
+                        JOIN C_ORDERLINE OL ON OL.C_ORDERLINE_ID = R.C_ORDERLINE_ID
+                        WHERE OL.C_ORDER_ID = v_Record_ID
+                          AND COALESCE(R.RELEASEDQTY, 0) <> 0);
+          IF (v_Aux > 0) THEN
+            RAISE_APPLICATION_ERROR(-20000, '@ReactivateOrderWithReleasedReservations@');
+          END IF;
+        END IF;
         --Verify not managed debtPayments added by ALO
         --Added by P.Sarobe. New messages
         SELECT max(c_debt_payment_id), COUNT(*)
