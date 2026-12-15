@@ -194,6 +194,46 @@ src-db/database/build.xml:178: java.lang.NoClassDefFoundError: javax/servlet/Ser
 
 ---
 
+### E8. Database copied with `pg_dump` / `pg_restore` as a superuser
+
+**When it breaks:** Runtime (`update.database`) · **When:** Post (after the restore) · **How:** Assisted
+
+!!! warning "Only for copied databases"
+    Fresh installs and databases that stay on their server are not affected. This only happens when an Etendo database is moved to another PostgreSQL server, for example a new PostgreSQL 18 one, with `pg_dump` and a `pg_restore` run as a superuser such as `postgres`.
+
+Etendo defines `+` operators such as `date + numeric` with `COMMUTATOR = +`. PostgreSQL then also creates the reverse operators, `numeric + date` and `numeric + timestamptz`, as empty *shell* operators owned by the Etendo database user. `pg_dump` does not export shell operators: the restore recreates them owned by the user running it. The next `update.database` runs as the Etendo user, cannot recreate the `+` operators in `prescript-PostgreSql.sql`, and then fails on the views that use them:
+
+```text
+SQL Command failed with: ERROR: must be owner of operator +
+...
+SQL Command failed with: ERROR: operator does not exist: date + numeric
+-- VIEW C_INVOICE_CANDIDATE_V
+...
+There were serious problems while updating the database.
+```
+
+#### How to fix
+
+1. After the restore, list the shell operators and their owner:
+
+    ```sql
+    select oprname, oprleft::regtype, oprright::regtype, pg_get_userbyid(oprowner) as owner
+      from pg_operator o
+      join pg_namespace n on n.oid = o.oprnamespace
+     where n.nspname = 'public' and o.oprcode = 0;
+    ```
+
+2. If the owner is not the Etendo database user (`bbdd.user`), give them to it, connected as a superuser:
+
+    ```sql
+    ALTER OPERATOR + (numeric, date)        OWNER TO <bbdd.user>;
+    ALTER OPERATOR + (numeric, timestamptz) OWNER TO <bbdd.user>;
+    ```
+
+3. Run `update.database` (or `smartbuild`) again. The operators and the views are recreated.
+
+---
+
 ### E9. PostgreSQL 18: reindex full-text, `pg_trgm` and `ltree` indexes after `pg_upgrade`
 
 **When it breaks:** Runtime (wrong or missing results from those indexes) · **When:** Post (after `pg_upgrade` to PostgreSQL 18) · **How:** Assisted
