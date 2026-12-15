@@ -194,6 +194,74 @@ src-db/database/build.xml:178: java.lang.NoClassDefFoundError: javax/servlet/Ser
 
 ---
 
+### E9. PostgreSQL 18: reindex full-text, `pg_trgm` and `ltree` indexes after `pg_upgrade`
+
+**When it breaks:** Runtime (wrong or missing results from those indexes) · **When:** Post (after `pg_upgrade` to PostgreSQL 18) · **How:** Assisted
+
+!!! note "Only for `pg_upgrade`"
+    Fresh installs and databases moved with `pg_dump` / `pg_restore` are not affected: a restore builds every index again. Etendo core and the supported bundles create none of these indexes. This only concerns indexes you added yourself.
+
+PostgreSQL 18 changed full-text search to use the cluster's default collation provider instead of always using libc. The [PostgreSQL 18 release notes](https://www.postgresql.org/docs/current/release-18.html) therefore recommend reindexing all full-text search and `pg_trgm` indexes after `pg_upgrade`. It matters when the cluster's default provider is not libc (ICU or builtin); reindexing is safe in any case. The [18.2 release notes](https://www.postgresql.org/docs/release/18.2/) also ask to reindex indexes on `ltree` columns.
+
+#### How to fix
+
+1. After `pg_upgrade`, list the affected indexes:
+
+    ```sql
+    select n.nspname as schema, c.relname as index, pg_get_indexdef(i.indexrelid) as definition
+      from pg_index i
+      join pg_class c on c.oid = i.indexrelid
+      join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname not in ('pg_catalog', 'information_schema')
+       and pg_get_indexdef(i.indexrelid) ~* '(tsvector|trgm_ops|ltree)';
+    ```
+
+2. Rebuild each one (`CONCURRENTLY` avoids locking the table):
+
+    ```sql
+    REINDEX INDEX CONCURRENTLY <schema>.<index>;
+    ```
+
+---
+
+### E10. New operating system: collation version mismatch on text indexes
+
+**When it breaks:** Runtime (wrong query results, duplicate keys in unique indexes) · **When:** Post (database moved to a new OS without a restore) · **How:** Assisted
+
+!!! note "Only when the data files move to another OS"
+    This happens when an existing cluster is reused on a new operating system, for example Ubuntu 26.04: `pg_upgrade` on the new server, a copy of the data directory, or a physical replica. A `pg_dump` / `pg_restore` onto the new server is not affected.
+
+PostgreSQL sorts text with the operating system's C library (glibc) by default. A new glibc version can sort some strings differently, so B-tree indexes on text columns built on the old system may be in the wrong order for the new one. PostgreSQL then warns when you connect:
+
+```text
+WARNING: database "<db>" has a collation version mismatch
+DETAIL: The database was created using collation version 2.35, but the operating system provides version 2.39.
+HINT: Rebuild all objects in this database that use the default collation and run ALTER DATABASE <db> REFRESH COLLATION VERSION, or build PostgreSQL with the right library version.
+```
+
+PostgreSQL keeps using those indexes even while it shows the warning.
+
+#### How to fix
+
+1. Check the database collation version:
+
+    ```sql
+    select datname, datcollversion, pg_database_collation_actual_version(oid) as actual_version
+      from pg_database
+     where datname = current_database();
+    ```
+
+2. If the two versions differ, rebuild the indexes **first**, then record the new version. Refreshing the version alone only hides the warning:
+
+    ```sql
+    REINDEX DATABASE <db>;
+    ALTER DATABASE <db> REFRESH COLLATION VERSION;
+    ```
+
+    Run it in a maintenance window: `REINDEX DATABASE` locks each table while it rebuilds its indexes.
+
+---
+
 ## Changes
 
 ### 1. `org.hibernate.criterion.Restrictions` → `org.openbravo.dal.service.Restrictions`
