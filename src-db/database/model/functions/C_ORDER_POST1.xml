@@ -623,7 +623,7 @@
           FOR Cur_ResLine IN
             (SELECT l.M_Warehouse_ID, l.M_Product_ID, l.M_AttributeSetInstance_ID, l.C_OrderLine_ID,
                  l.QtyOrdered AS Qty, l.QUANTITYORDER, l.qtyreserved, l.qtydelivered,
-                l.C_UOM_ID, l.M_PRODUCT_UOM_ID, l.C_AUM
+                l.C_UOM_ID, l.M_PRODUCT_UOM_ID, l.C_AUM, l.DirectShip
              FROM C_ORDERLINE l, M_PRODUCT p
              WHERE l.C_Order_ID=v_Record_ID  -- Reserve Products (not: services, null products)
                AND l.M_Product_ID=p.M_Product_ID
@@ -647,15 +647,20 @@
                 v_QtyOrderPO := -C_Uom_Convert(v_QtyPO, Cur_ResLine.C_UOM_ID, v_UOM_ID, 'Y');
               END IF;
             ELSE
-              v_QtySO:=-Cur_ResLine.QtyReserved;
-              IF (Cur_ResLine.QtyReserved=Cur_ResLine.Qty) THEN
+              -- Undo the quantity this line keeps in the storage pending: the reservation target set when
+              -- the order was completed (zero for direct shipments and non binding proposals) minus the
+              -- delivered quantity, which is already discounted from the storage pending on each delivery.
+              -- QtyReserved is not used because it is not decreased by deliveries of completed orders.
+              v_QtySO:=-((CASE WHEN Cur_ResLine.DirectShip='Y' OR v_DocSubTypeSO='ON' THEN 0 ELSE Cur_ResLine.Qty END)
+                         - Cur_ResLine.QtyDelivered);
+              IF (Cur_ResLine.QtyDelivered=0 AND v_QtySO=-Cur_ResLine.Qty) THEN
                 v_QtyOrderSO := -Cur_ResLine.QuantityOrder;
               ELSIF Cur_ResLine.C_AUM IS NULL AND Cur_ResLine.M_Product_UOM_ID IS NOT NULL THEN
                 SELECT c_uom_id
                 INTO v_UOM_ID
                 FROM m_product_uom
                 WHERE m_product_uom_id = Cur_ResLine.M_Product_UOM_ID;
-                v_QtyOrderSO := -C_Uom_Convert(v_QtySO, Cur_ResLine.C_UOM_ID, v_UOM_ID, 'Y');
+                v_QtyOrderSO := C_Uom_Convert(v_QtySO, Cur_ResLine.C_UOM_ID, v_UOM_ID, 'Y');
               END IF;
               v_QtyPO:=0;
               v_QtyOrderPO:=NULL;
