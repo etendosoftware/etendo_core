@@ -302,6 +302,34 @@ PostgreSQL keeps using those indexes even while it shows the warning.
 
 ---
 
+### E11. PostgreSQL 18: data checksums are on by default, so `pg_upgrade` fails from a cluster without them
+
+**When it breaks:** Runtime (`pg_upgrade` stops before it upgrades anything) · **When:** Pre (before `pg_upgrade` to PostgreSQL 18) · **How:** Assisted
+
+!!! note "Only for `pg_upgrade`"
+    Fresh installs and databases moved with `pg_dump` / `pg_restore` are not affected.
+
+Since PostgreSQL 18, `initdb` turns data checksums on by default ([PostgreSQL 18 release notes](https://www.postgresql.org/docs/current/release-18.html)). Clusters created with older versions usually have them off, because that was the old default. `pg_upgrade` needs the same setting in the old and the new cluster, so the upgrade stops with:
+
+```text
+old cluster does not use data checksums but the new one does
+```
+
+#### How to fix
+
+1. Check the old cluster:
+
+    ```sql
+    SHOW data_checksums;
+    ```
+
+2. If it shows `off`, choose one of these:
+
+    - **Create the new PostgreSQL 18 cluster without checksums:** `initdb --no-data-checksums …`. With the Docker `postgres` image, set `POSTGRES_INITDB_ARGS=--no-data-checksums`. This is the quickest way, but the cluster then has no checksums.
+    - **Turn checksums on in the old cluster first:** stop it and run `pg_checksums --enable -D <data directory>`, then run `pg_upgrade`. `pg_checksums` rewrites every data file, so on a large database it takes a long time and needs a maintenance window.
+
+---
+
 ## Changes
 
 ### 1. `org.hibernate.criterion.Restrictions` → `org.openbravo.dal.service.Restrictions`
