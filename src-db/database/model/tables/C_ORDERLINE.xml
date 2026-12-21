@@ -388,6 +388,10 @@
         <index-column name="BOM_PARENT_ID"/>
         <whereClause><![CDATA[BOM_PARENT_ID IS NOT NULL]]></whereClause>
       </index>
+      <index name="C_ORDERLINE_BPARTNER_IDX" unique="false">
+        <index-column name="C_BPARTNER_ID"/>
+        <whereClause><![CDATA[C_BPARTNER_ID IS NOT NULL]]></whereClause>
+      </index>
       <index name="C_ORDERLINE_C_RETURN_REASON" unique="false">
         <index-column name="C_RETURN_REASON_ID"/>
         <whereClause><![CDATA[C_RETURN_REASON_ID IS NOT NULL]]></whereClause>

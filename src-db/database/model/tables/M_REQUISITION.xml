@@ -95,6 +95,10 @@
       <foreign-key foreignTable="M_PRICELIST" name="M_PRICELIST_M_REQUISITION">
         <reference local="M_PRICELIST_ID" foreign="M_PRICELIST_ID"/>
       </foreign-key>
+      <index name="M_REQUISITION_BPARTNER_IDX" unique="false">
+        <index-column name="C_BPARTNER_ID"/>
+        <whereClause><![CDATA[C_BPARTNER_ID IS NOT NULL]]></whereClause>
+      </index>
       <check name="M_REQUISITION_CREATEPO_CHECK"><![CDATA[CREATEPO IN ('Y', 'N')]]></check>
       <check name="M_REQUISITION_ISACTIVE_CHECK"><![CDATA[ISACTIVE IN ('Y', 'N')]]></check>
     </table>

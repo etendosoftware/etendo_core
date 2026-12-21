@@ -202,6 +202,10 @@
         <index-column name="BOM_PARENT_ID"/>
         <whereClause><![CDATA[BOM_PARENT_ID IS NOT NULL]]></whereClause>
       </index>
+      <index name="M_INOUTLINE_BPARTNER_IDX" unique="false">
+        <index-column name="C_BPARTNER_ID"/>
+        <whereClause><![CDATA[C_BPARTNER_ID IS NOT NULL]]></whereClause>
+      </index>
       <index name="M_INOUTLINE_CANCELEDINOUTLINE" unique="false">
         <index-column name="CANCELED_INOUTLINE_ID"/>
         <whereClause><![CDATA[CANCELED_INOUTLINE_ID IS NOT NULL]]></whereClause>

@@ -498,6 +498,10 @@
         <index-column name="DOCUMENTNO"/>
         <index-column name="C_ORDER_ID"/>
       </index>
+      <index name="C_ORDER_DROPSHIP_BP_IDX" unique="false">
+        <index-column name="DROPSHIP_BPARTNER_ID"/>
+        <whereClause><![CDATA[DROPSHIP_BPARTNER_ID IS NOT NULL]]></whereClause>
+      </index>
       <index name="C_ORDER_DROPSHIP_USER" unique="false">
         <index-column name="DROPSHIP_USER_ID"/>
         <whereClause><![CDATA[DROPSHIP_USER_ID IS NOT NULL]]></whereClause>
