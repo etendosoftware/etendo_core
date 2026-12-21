@@ -159,7 +159,7 @@ Etendo 27 builds with **Gradle 9.9.4** (Etendo 26: Gradle 8.12.1). Gradle 9 itse
 
     Editing `distributionUrl` is enough: the existing wrapper downloads Gradle 9. To also refresh `gradlew`, `gradlew.bat` and the wrapper JAR, run `./gradlew wrapper --gradle-version 9.9.4` **before** changing the plugins, while the project still builds on Etendo 26.
 
-2. Run Gradle with JDK 17 or later (`JAVA_HOME`).
+2. Run Gradle with JDK 17 or later (`JAVA_HOME`). Etendo 27 itself needs Java 25: see [S4](#s4-java-25-for-gradle-and-tomcat).
 
 3. Check your **own** Gradle code: the project `build.gradle`, and any extra `*.gradle` scripts in the project or in your modules (for example `tasks.gradle`). The standard Etendo modules need no change for Gradle 9. Calls to removed APIs compile without errors, because Gradle scripts are Groovy, and fail only when the task runs (`MissingMethodException` / `Could not find method`):
 
@@ -244,6 +244,29 @@ Etendo 27 is Jakarta EE (Servlet 6). It compiles on any Tomcat, but the webapp *
 - Update `catalina.base` / `catalina.home` in `gradle.properties` and `Openbravo.properties` to the new Tomcat.
 - Review `context.xml` and `server.xml` customizations: any class they reference must be a `jakarta` (Tomcat 10+) class.
 - Docker: use a pinned Tomcat 11 image tag.
+
+---
+
+### S4. Java 25 for Gradle and Tomcat
+
+**When it breaks:** Compile / Runtime · **When:** Post · **How:** Assisted
+
+Etendo 27 runs on **Java 25** (Eclipse Temurin 25.0.5 or later; Etendo 26: Java 17). The build (Gradle) and the server (Tomcat) must both use it.
+
+1. **Gradle.** Point `JAVA_HOME` to the JDK 25, or set it for this project only in `gradle.properties`:
+
+    ```properties title="gradle.properties"
+    org.gradle.java.home=/usr/lib/jvm/temurin-25-jdk-amd64
+    ```
+
+    Change the Gradle wrapper first ([M5](#m5-gradle-9-wrapper-and-custom-gradle-code)): Gradle 8 does not run on Java 25 and fails with `Unsupported class file major version 69`. Gradle 9.1 or later is needed.
+
+2. **Tomcat.** Run Tomcat 11 ([S3](#s3-tomcat-11)) on the same JDK 25: `JAVA_HOME` (or `JRE_HOME`) in `bin/setenv.sh`, in the service definition (for example `Environment=JAVA_HOME=…` in a systemd unit), or a Tomcat image built on Temurin 25 (`tomcat:11.0.29-jdk25-temurin`).
+
+3. **Use the same JDK for both.** The build compiles Etendo for the JDK that runs it: Java 25 class files (version 69), which do not load on a Tomcat that still runs Java 17 (`UnsupportedClassVersionError … class file version 69.0`).
+
+- On Ubuntu servers managed with apt, the `openjdk-25-jdk` package also works (Ubuntu ships it with security updates, 22.04 included).
+- Check with `java -version` (Gradle prints its JVM with `./gradlew --version`) and in Tomcat's `catalina.out` (`Java Home`, `JVM Version`).
 
 ---
 
