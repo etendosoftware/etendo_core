@@ -212,6 +212,10 @@
       <index name="FIN_FINACC_TRANSACTION_POSTED" unique="false">
         <index-column name="POSTED"/>
       </index>
+      <index name="FIN_FINACC_TRX_BPARTNER_IDX" unique="false">
+        <index-column name="C_BPARTNER_ID"/>
+        <whereClause><![CDATA[C_BPARTNER_ID IS NOT NULL]]></whereClause>
+      </index>
       <index name="FIN_FINACC_TRX_RECONCILIATION" unique="false">
         <index-column name="FIN_RECONCILIATION_ID"/>
       </index>

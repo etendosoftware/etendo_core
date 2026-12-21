@@ -99,6 +99,8 @@ public class SetNewBPCurrency extends BaseProcessActionHandler {
       BusinessPartner businessPartner = OBDal.getInstance()
           .get(BusinessPartner.class, strBpartnerId);
       creditUsed = businessPartner.getCreditUsed();
+      final BigDecimal recomputedCreditUsed = BPCreditUsedRecalculator.recalculate(businessPartner,
+          creditUsed, strFromCurrencyId, strToCurrencyId, rate, strSetAmount);
 
       ScrollableResults scroll = null;
       GLItem glItem = OBDal.getInstance().get(GLItem.class, glItemId);
@@ -341,9 +343,13 @@ public class SetNewBPCurrency extends BaseProcessActionHandler {
       if (!strToCurrencyId.equals(strFromCurrencyId) && strToCurrencyId != null
           && !"null".equals(strToCurrencyId)) {
         businessPartner.setCurrency(OBDal.getInstance().get(Currency.class, strToCurrencyId));
-        if (rate.compareTo(BigDecimal.ZERO) != 0 && creditUsed.compareTo(BigDecimal.ZERO) != 0
-            && !strSetAmount) {
-          businessPartner.setCreditUsed(creditUsed.multiply(rate));
+        if (recomputedCreditUsed != null) {
+          businessPartner.setCreditUsed(recomputedCreditUsed);
+        }
+        // The Credit Line Limit is expressed in the BP currency, so it must follow the new currency
+        if (!strSetAmount) {
+          businessPartner.setCreditLimit(
+              convertCreditLimit(businessPartner.getCreditLimit(), rate, businessPartner.getCurrency()));
         }
       }
       OBDal.getInstance().save(businessPartner);
@@ -363,6 +369,7 @@ public class SetNewBPCurrency extends BaseProcessActionHandler {
         String message = OBMessageUtils.translateError(ex.getMessage()).getMessage();
         JSONObject errorMessage = new JSONObject();
         errorMessage.put("severity", "error");
+        errorMessage.put("title", OBMessageUtils.messageBD("Error"));
         errorMessage.put("text", message);
         jsonRequest.put("message", errorMessage);
       } catch (Exception e2) {
@@ -373,6 +380,24 @@ public class SetNewBPCurrency extends BaseProcessActionHandler {
       OBContext.restorePreviousMode();
     }
     return jsonRequest;
+  }
+
+  /**
+   * Converts the Credit Line Limit of a Business Partner to its new currency.
+   *
+   * @param limit
+   *     the current Credit Line Limit, expressed in the previous BP currency
+   * @param rate
+   *     the conversion rate from the previous to the new BP currency
+   * @param toCurrency
+   *     the new BP currency, used to round the result to its standard precision
+   * @return the converted limit, or the same limit when it or the rate is null or zero
+   */
+  static BigDecimal convertCreditLimit(BigDecimal limit, BigDecimal rate, Currency toCurrency) {
+    if (limit == null || limit.signum() == 0 || rate == null || rate.signum() == 0) {
+      return limit;
+    }
+    return limit.multiply(rate).setScale(toCurrency.getStandardPrecision().intValue(), RoundingMode.HALF_UP);
   }
 
   private BigDecimal getConversionRate(String strOrgId, String strFromCurrencyId,

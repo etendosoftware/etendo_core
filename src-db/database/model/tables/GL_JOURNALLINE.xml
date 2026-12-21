@@ -241,6 +241,10 @@
       <foreign-key foreignTable="USER2" name="GL_JOURNALLINE_USER2">
         <reference local="USER2_ID" foreign="USER2_ID"/>
       </foreign-key>
+      <index name="GL_JOURNALLINE_BPARTNER_IDX" unique="false">
+        <index-column name="C_BPARTNER_ID"/>
+        <whereClause><![CDATA[C_BPARTNER_ID IS NOT NULL]]></whereClause>
+      </index>
       <index name="GL_JOURNALLINE_JOURNAL_IDX" unique="false">
         <index-column name="GL_JOURNAL_ID"/>
       </index>

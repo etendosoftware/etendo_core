@@ -89,5 +89,9 @@
       <foreign-key foreignTable="C_BPARTNER" name="C_POC_EMAIL_C_BPARTNER">
         <reference local="C_BPARTNER_ID" foreign="C_BPARTNER_ID"/>
       </foreign-key>
+      <index name="C_POC_EMAIL_BPARTNER_IDX" unique="false">
+        <index-column name="C_BPARTNER_ID"/>
+        <whereClause><![CDATA[C_BPARTNER_ID IS NOT NULL]]></whereClause>
+      </index>
     </table>
   </database>
