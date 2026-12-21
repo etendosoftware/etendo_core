@@ -316,6 +316,11 @@
         <index-column name="LINE_ID"/>
         <whereClause><![CDATA[LINE_ID IS NOT NULL]]></whereClause>
       </index>
+      <index name="FACT_ACCT_ORG_SCHEMA_PERIOD" unique="false">
+        <index-column name="AD_ORG_ID"/>
+        <index-column name="C_ACCTSCHEMA_ID"/>
+        <index-column name="C_PERIOD_ID"/>
+      </index>
       <index name="FACT_ACCT_RECORD_ID2" unique="false">
         <index-column name="RECORD_ID2"/>
       </index>
