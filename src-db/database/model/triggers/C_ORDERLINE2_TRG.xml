@@ -38,6 +38,11 @@ BEGIN
     IF AD_isTriggerEnabled()='N' THEN RETURN;
     END IF;
 
+  -- A new line cannot have a reservation yet, also when it is copied from another line
+  IF (INSERTING) THEN
+    :new.qtyphysicalreserved := 0;
+  END IF;
+
 
   IF(UPDATING) THEN
     IF(:NEW.M_PRODUCT_ID IS NOT NULL) THEN
