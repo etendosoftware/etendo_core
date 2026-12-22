@@ -31,7 +31,7 @@ Every entry is classified on three axes:
 Entries are grouped by area. Each one has a fixed ID made of its group's letter and a number:
 
 - **Environment and module upgrade:** M (module build and packaging), S (server installation and configuration), P (PostgreSQL 18).
-- **Code changes:** Q (Criteria API), H (HQL, native queries and Hibernate APIs), R (runtime behavior changes), J (Jakarta EE), T (tests).
+- **Code changes:** Q (Criteria API), H (HQL, native queries and Hibernate APIs), R (runtime behavior changes), A (Java 25 APIs), J (Jakarta EE), T (tests).
 
 ---
 
@@ -1118,6 +1118,54 @@ Nothing fails: a key with the wrong case simply returns the key instead of the t
 #### How to migrate
 
 Search your module for `messageBD(` (Java) and for `@...@` message codes passed to `OBMessageUtils`/`Utility.translateError`/`parseTranslation`, and check that each code matches the `Search Key` of its `AD_Message` (or the `DB Column Name` of its `AD_Element`) exactly, including case. Fix the code in Java, not the search key in the dictionary (other modules may use it). Where the case of the code is not under your control (for example it comes from user input or an external system), use `messageBD(code, true, escape)`.
+
+---
+
+## Java 25 APIs
+
+### A1. `new URL(String)` is deprecated and checks the host when the URL is created
+
+**When it breaks:** Runtime (behavior change); deprecation warning at compile time · **When:** Pre · **How:** Assisted
+
+Since Java 20 the `java.net.URL` constructors are deprecated, and `new URL(...)` checks the host as soon as the URL is created. A host with an illegal character, such as a space, now throws `MalformedURLException` from the constructor. On Java 17 the constructor accepted it and the error only appeared at `openConnection()` / `connect()`.
+
+Code that builds the URL **before** its `try` block, and handles connection errors only inside it, lets the exception escape:
+
+```java title="Etendo 26"
+URL url = new URL("http://" + host + ":" + port + path);   // Java 25: MalformedURLException here
+try {
+  HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+  // ...
+} catch (Exception e) {
+  throw new OBException(OBMessageUtils.messageBD("MyModule_ConnError"));   // no longer reached
+}
+```
+
+```java title="Etendo 27"
+try {
+  URL url = URI.create("http://" + host + ":" + port + path).toURL();
+  HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+  // ...
+} catch (Exception e) {
+  throw new OBException(OBMessageUtils.messageBD("MyModule_ConnError"));
+}
+```
+
+Nothing fails at compile time. A host taken from configuration (`Openbravo.properties`, a preference, a table) with an invalid value now shows the user a raw `MalformedURLException` instead of the module's own error message. Tests that expect the module's exception for an invalid host fail.
+
+- `URI.create(s)` is stricter than `new URL(s)`. It throws `IllegalArgumentException` (unchecked) for characters that `new URL` accepted, such as a space or `|` in the path or query. `toURL()` throws `IllegalArgumentException` for a relative URI.
+- When the path or query is built from values that may contain such characters, use the multi-argument constructor, which encodes them: `new URI("http", null, host, port, path, query, null).toURL()` gives `http://h:80/a%20b?q=x%20y` for path `/a b` and query `q=x y`.
+- Host names with `_` (for example Docker service names) still work.
+- The JVM option `-Djdk.net.url.delayParsing=true` restores the Java 17 behavior. It is a temporary compatibility switch: fix the code instead.
+
+#### How to migrate
+
+Search your module for `new URL(` in `src` and `src-test`. For each call:
+
+1. Replace it with `URI.create(...).toURL()`, or with the multi-argument `URI` constructor when parts of the URL come from user data.
+2. Move it inside the `try` block that handles the connection errors, or catch `MalformedURLException` / `IllegalArgumentException` where it is.
+
+This can be applied on Etendo 26: `URI.create(...).toURL()` behaves the same on Java 17.
 
 ---
 
