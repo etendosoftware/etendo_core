@@ -418,6 +418,24 @@ BEGIN
     updatedby = v_user_id
     WHERE m_reservation_id = v_reservation_id;
 
+    -- The closed reservation keeps only the released quantity. Copy it to the order line,
+    -- unless the line has another active reservation. Without a process instance the close
+    -- comes from C_OrderLine2_Trg, which cannot have its own row updated here and sets the
+    -- value itself.
+    IF (p_pinstance_id IS NOT NULL) THEN
+      UPDATE c_orderline
+      SET qtyphysicalreserved = (SELECT COALESCE(SUM(r.reservedqty), 0)
+                                 FROM m_reservation r
+                                 WHERE r.c_orderline_id = v_orderline_id
+                                   AND (r.res_status IN ('CO', 'HO')
+                                        OR (r.m_reservation_id = v_reservation_id
+                                            AND NOT EXISTS (SELECT 1
+                                                            FROM m_reservation r2
+                                                            WHERE r2.c_orderline_id = v_orderline_id
+                                                              AND r2.res_status IN ('CO', 'HO')))))
+      WHERE c_orderline_id = v_orderline_id;
+    END IF;
+
   ELSE
     RAISE_APPLICATION_ERROR(-20000, '@UnsupportedResAction@');
   END IF;

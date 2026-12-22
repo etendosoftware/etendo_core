@@ -91,9 +91,9 @@ BEGIN
   -- when the reservation status or its order line changes.
   -- An order line can have only one active (completed or on hold) reservation, so the value is
   -- taken from it without querying M_Reservation, which a row trigger cannot do on its own table.
-  -- Draft reservations do not hold stock and closed reservations keep the last value.
-  -- Reactivating a closed reservation is handled in M_RESERVATION_POST, because the line can
-  -- have another active reservation.
+  -- Draft reservations do not hold stock.
+  -- Closing a reservation and reactivating a closed one are handled in M_RESERVATION_POST,
+  -- because the line can have another active reservation.
   IF (UPDATING) THEN
     IF (COALESCE(:OLD.c_orderline_id, '0') <> COALESCE(:NEW.c_orderline_id, '0')) THEN
       IF (:OLD.c_orderline_id IS NOT NULL AND :OLD.res_status IN ('CO', 'HO')) THEN
