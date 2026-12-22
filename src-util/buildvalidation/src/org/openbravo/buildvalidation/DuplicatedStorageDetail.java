@@ -37,7 +37,7 @@ public class DuplicatedStorageDetail extends BuildValidation {
   @Override
   public List<String> execute() {
     ConnectionProvider cp = getConnectionProvider();
-    ArrayList<String> errors = new ArrayList<String>();
+    ArrayList<String> errors = new ArrayList<>();
     try {
       if (DuplicatedStorageDetailData.existsDuplicatedStorageDetail(cp)) {
         DuplicatedStorageDetailData[] duplicates = DuplicatedStorageDetailData

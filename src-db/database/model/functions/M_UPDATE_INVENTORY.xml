@@ -57,6 +57,7 @@
 * Contributor(s):  ______________________________________.
 ************************************************************************/
   v_rowcount NUMBER;
+  v_attempts NUMBER := 0;
   v_qtyorder NUMBER;
   v_preqtyorder NUMBER;
   v_Storage_ID VARCHAR2(32);
@@ -91,6 +92,10 @@ BEGIN
   -- the same stock key between our UPDATE and our INSERT, in which case the unique index
   -- raises a unique violation and the UPDATE is retried. A concurrent DELETE of the row
   -- makes the UPDATE match nothing and falls back to the INSERT.
+  -- The unique violation exception has a different name in each database (UNIQUE_VIOLATION in
+  -- PostgreSQL, DUP_VAL_ON_INDEX in Oracle) and the model translation does not map it, so the
+  -- INSERT failure is handled with WHEN OTHERS: it is retried a limited number of times and then
+  -- the original error is raised again.
   LOOP
     UPDATE M_STORAGE_DETAIL
       SET QTYONHAND=QTYONHAND + COALESCE(p_qty, 0),
@@ -130,8 +135,11 @@ BEGIN
         ;
       EXIT;
     EXCEPTION
-      WHEN UNIQUE_VIOLATION THEN
-        NULL; -- Another transaction inserted the same stock key concurrently, retry the UPDATE
+      WHEN OTHERS THEN
+        v_attempts := v_attempts + 1;
+        IF (v_attempts >= 3) THEN
+          RAISE;
+        END IF;
     END;
   END LOOP;
 
