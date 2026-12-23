@@ -90,6 +90,8 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
   private static final String ALLOCATED_CRITERIA = "allocatedCriteria";
   private static final String QUANTITY_CRITERIA = "quantityCriteria";
   private static final String SELECTED_IDS = "selectedIds";
+  private static final String PERSISTED_STOCK_IDS = "persistedStockIds";
+  private static final String RELEASED_ID_SUFFIX = "_released";
   private static final String INVENTORY_STATUS_FILTERED = "inventoryStatusFiltered";
   private static final String RESULT = "result";
   @Inject
@@ -629,6 +631,9 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
     ol = parameters.get("@OrderLine.id@");
     Reservation reservation = null;
     if (ol != null && !"".equals(ol)) {
+      // Creating or processing the reservation adds stock lines that are rolled back at the end of
+      // the request, so the existing ones have to be read before
+      stockReservationGridData.put(PERSISTED_STOCK_IDS, getReservationStockIds(ol));
       reservation = ReservationUtils
           .getReservationFromOrder(OBDal.getInstance().get(OrderLine.class, ol));
       parameters.put("@MaterialMgmtReservation.id@", reservation.getId());
@@ -715,7 +720,7 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
 
       List<OrderLine> orderLinesFiltered = (List<OrderLine>) stockReservationGridData.get(ORDER_LINES_FILTERED);
       if (orderLinesFiltered == null || orderLinesFiltered.isEmpty()) {
-        result.addAll(getStorageDetail(stockReservationGridData));
+        addMissingRows(result, getStorageDetail(stockReservationGridData));
       }
 
       List<Locator> locatorsFiltered = (List<Locator>) stockReservationGridData.get(LOCATORS_FILTERED);
@@ -1042,6 +1047,7 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
         (String) filtersCriteria.get(QUANTITY_CRITERIA);
     String allocatedCriteria =
         (String) filtersCriteria.get(ALLOCATED_CRITERIA);
+    Set<String> persistedStockIds = (Set<String>) filtersCriteria.get(PERSISTED_STOCK_IDS);
 
     //@formatter:off
     String hql =
@@ -1212,8 +1218,8 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
                 && !isInScope("allocated", allocatedCriteria, rs.isAllocated())) {
               continue;
             }
-            myMap = tomap(rs, reservation);
-            if (!reservationStockFiltered(result, rs)) {
+            myMap = tomap(rs, reservation, persistedStockIds);
+            if (!isRowAlreadyAdded(result, myMap)) {
               result.add(myMap);
             }
           }
@@ -1248,8 +1254,8 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
           continue;
         }
 
-        myMap = tomap(rs, reservation);
-        if (!reservationStockFiltered(result, rs)) {
+        myMap = tomap(rs, reservation, persistedStockIds);
+        if (!isRowAlreadyAdded(result, myMap)) {
           result.add(myMap);
         }
       }
@@ -1259,8 +1265,8 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
       Map<String, Object> myMap = new HashMap<>();
       ReservationStock rs = OBDal.getInstance().get(ReservationStock.class, selectedIds.get(i));
       if (rs != null) {
-        myMap = tomap(rs, reservation);
-        if (!reservationStockFiltered(result, rs)) {
+        myMap = tomap(rs, reservation, persistedStockIds);
+        if (!isRowAlreadyAdded(result, myMap)) {
           result.add(myMap);
         }
       }
@@ -1651,9 +1657,78 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
     return result;
   }
 
-  private Map<String, Object> tomap(ReservationStock rs, Reservation reservation) {
+  private Set<String> getReservationStockIds(String orderLineId) {
+    //@formatter:off
+    final String hql =
+            "select rs.id from MaterialMgmtReservationStock rs " +
+            " where rs.reservation.salesOrderLine.id = :orderLineId ";
+    //@formatter:on
+    return new HashSet<>(OBDal.getInstance()
+        .getSession()
+        .createQuery(hql, String.class)
+        .setParameter("orderLineId", orderLineId)
+        .list());
+  }
+
+  /**
+   * Returns the grid row id of a reservation stock. The grid tracks selection and edited values by
+   * row id, so it must not change between requests. Stock lines created by the auto reservation get
+   * a new id on every request, so they are identified by the record they reserve, which is the same
+   * id used for that row when it is not reserved. Released stock gets its own id, as the same record
+   * can also be reserved by a not released line.
+   *
+   * @param persistedStockIds
+   *     ids of the stock lines that existed before the request, or null when the grid was not
+   *     opened from an order line
+   */
+  private String getRowId(ReservationStock rs, Reservation reservation,
+      Set<String> persistedStockIds) {
+    if (persistedStockIds == null || persistedStockIds.contains(rs.getId())) {
+      return rs.getId();
+    }
+    final String recordId = getReservedRecordId(rs, reservation);
+    final boolean isReleased = rs.getReleased() != null && rs.getReleased().signum() != 0;
+    return isReleased ? recordId + RELEASED_ID_SUFFIX : recordId;
+  }
+
+  private String getReservedRecordId(ReservationStock rs, Reservation reservation) {
+    if (rs.getStorageBin() != null) {
+      final String storageDetailId = getStorageDetailId(rs, reservation);
+      // Delivered stock may have no storage detail left
+      return storageDetailId != null ? storageDetailId
+          : rs.getStorageBin().getId() + "_" + getAttributeSetValueId(rs);
+    }
+    return rs.getSalesOrderLine() != null ? rs.getSalesOrderLine().getId() : rs.getId();
+  }
+
+  private String getStorageDetailId(ReservationStock rs, Reservation reservation) {
+    //@formatter:off
+    final String hql =
+            "select sd.id from MaterialMgmtStorageDetail sd " +
+            " where sd.product.id = :productId " +
+            "   and sd.storageBin.id = :storageBinId " +
+            "   and sd.attributeSetValue.id = :attributeSetValueId " +
+            "   and sd.uOM.id = :uomId " +
+            "   and sd.orderUOM is null ";
+    //@formatter:on
+    return OBDal.getInstance()
+        .getSession()
+        .createQuery(hql, String.class)
+        .setParameter("productId", reservation.getProduct().getId())
+        .setParameter("storageBinId", rs.getStorageBin().getId())
+        .setParameter("attributeSetValueId", getAttributeSetValueId(rs))
+        .setParameter("uomId", reservation.getUOM().getId())
+        .uniqueResult();
+  }
+
+  private String getAttributeSetValueId(ReservationStock rs) {
+    return rs.getAttributeSetValue() != null ? rs.getAttributeSetValue().getId() : "0";
+  }
+
+  private Map<String, Object> tomap(ReservationStock rs, Reservation reservation,
+      Set<String> persistedStockIds) {
     Map<String, Object> myMap = new HashMap<>();
-    myMap.put("id", rs.getId());
+    myMap.put("id", getRowId(rs, reservation, persistedStockIds));
     myMap.put("obSelected", true);
     if (ol == null || "".equals(ol)) {
       myMap.put("reservationStock", rs.getId());
@@ -1768,15 +1843,20 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
 
   }
 
-  private boolean reservationStockFiltered(List<Map<String, Object>> result, ReservationStock rs) {
-    boolean flag = false;
-    for (Map<String, Object> myMap : result) {
-      if (myMap.get("id").equals(rs.getId())) {
-        flag = true;
-        break;
+  /**
+   * Adds the rows whose id is not in the result yet. A selected storage detail may already be listed
+   * as auto reserved stock, which has the same row id.
+   */
+  private void addMissingRows(List<Map<String, Object>> result, List<Map<String, Object>> rows) {
+    for (Map<String, Object> row : rows) {
+      if (!isRowAlreadyAdded(result, row)) {
+        result.add(row);
       }
     }
-    return flag;
+  }
+
+  private boolean isRowAlreadyAdded(List<Map<String, Object>> result, Map<String, Object> row) {
+    return result.stream().anyMatch(myMap -> myMap.get("id").equals(row.get("id")));
   }
 
   private boolean storageDetailFiltered(List<Map<String, Object>> result, StorageDetail sd) {
