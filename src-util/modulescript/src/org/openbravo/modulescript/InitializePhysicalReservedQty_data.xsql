@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+ *************************************************************************
+ * The contents of this file are subject to the Etendo License
+ * (the "License"), you may not use this file except in compliance with
+ * the License.
+ * You may obtain a copy of the License at
+ * https://github.com/etendosoftware/etendo_core/blob/main/legal/Etendo_license.txt
+ * Software distributed under the License is distributed on an
+ * "AS IS" basis, WITHOUT WARRANTY OF ANY KIND, either express or
+ * implied. See the License for the specific language governing rights
+ * and limitations under the License.
+ * All portions are Copyright © 2021–2026 FUTIT SERVICES, S.L
+ * All Rights Reserved.
+ * Contributor(s): Futit Services S.L.
+ *************************************************************************
+-->
+<SqlClass name="InitializePhysicalReservedQtyData" package="org.openbravo.modulescript">
+  <SqlMethod name="select" type="preparedStatement" return="multiple">
+    <SqlMethodComment></SqlMethodComment>
+    <Sql>
+      <![CDATA[
+        SELECT 1 AS dummy FROM dual
+      ]]>
+    </Sql>
+  </SqlMethod>
+  <SqlMethod name="initializePhysicalReservedQty" type="preparedStatement" return="rowCount">
+    <SqlMethodComment></SqlMethodComment>
+    <Sql>
+      <![CDATA[
+        UPDATE c_orderline
+        SET qtyphysicalreserved = COALESCE(
+          (SELECT SUM(COALESCE(r.reservedqty, 0))
+             FROM m_reservation r
+            WHERE r.c_orderline_id = c_orderline.c_orderline_id
+              AND r.res_status IN ('CO', 'HO')),
+          (SELECT COALESCE(r.reservedqty, 0)
+             FROM m_reservation r
+            WHERE r.c_orderline_id = c_orderline.c_orderline_id
+              AND r.res_status = 'CL'
+              AND NOT EXISTS (SELECT 1
+                                FROM m_reservation r2
+                               WHERE r2.c_orderline_id = r.c_orderline_id
+                                 AND r2.res_status IN ('CL', 'DR')
+                                 AND (r2.updated > r.updated
+                                      OR (r2.updated = r.updated
+                                          AND r2.m_reservation_id > r.m_reservation_id)))),
+          0)
+        WHERE EXISTS (SELECT 1
+                        FROM m_reservation r
+                       WHERE r.c_orderline_id = c_orderline.c_orderline_id
+                         AND r.res_status IN ('CO', 'HO', 'CL'))
+          AND qtyphysicalreserved <> COALESCE(
+          (SELECT SUM(COALESCE(r.reservedqty, 0))
+             FROM m_reservation r
+            WHERE r.c_orderline_id = c_orderline.c_orderline_id
+              AND r.res_status IN ('CO', 'HO')),
+          (SELECT COALESCE(r.reservedqty, 0)
+             FROM m_reservation r
+            WHERE r.c_orderline_id = c_orderline.c_orderline_id
+              AND r.res_status = 'CL'
+              AND NOT EXISTS (SELECT 1
+                                FROM m_reservation r2
+                               WHERE r2.c_orderline_id = r.c_orderline_id
+                                 AND r2.res_status IN ('CL', 'DR')
+                                 AND (r2.updated > r.updated
+                                      OR (r2.updated = r.updated
+                                          AND r2.m_reservation_id > r.m_reservation_id)))),
+          0)
+      ]]>
+    </Sql>
+  </SqlMethod>
+</SqlClass>

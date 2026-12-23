@@ -38,6 +38,11 @@ BEGIN
     IF AD_isTriggerEnabled()='N' THEN RETURN;
     END IF;
 
+  -- A new line cannot have a reservation yet, also when it is copied from another line
+  IF (INSERTING) THEN
+    :new.qtyphysicalreserved := 0;
+  END IF;
+
 
   IF(UPDATING) THEN
     IF(:NEW.M_PRODUCT_ID IS NOT NULL) THEN
@@ -83,6 +88,9 @@ BEGIN
          DECLARE
            TYPE RECORD IS REF CURSOR;
            cur_reservations RECORD;
+           v_reservedqty NUMBER;
+           v_physicalreserved NUMBER := 0;
+           v_closedcount NUMBER := 0;
 
          BEGIN
            FOR cur_reservations IN (
@@ -92,7 +100,17 @@ BEGIN
              AND res.RES_STATUS IN ('CO', 'HO')
            ) LOOP
                M_RESERVATION_POST(null, cur_reservations.m_reservation_id, 'CL', :new.updatedBy);
+               SELECT COALESCE(reservedqty, 0)
+                 INTO v_reservedqty
+                 FROM m_reservation
+                WHERE m_reservation_id = cur_reservations.m_reservation_id;
+               v_physicalreserved := v_physicalreserved + v_reservedqty;
+               v_closedcount := v_closedcount + 1;
              END LOOP;
+           -- Keep the line in sync with the reservations that have just been closed
+           IF (v_closedcount > 0) THEN
+             :new.qtyphysicalreserved := v_physicalreserved;
+           END IF;
          END;
       END IF;
     END IF;
