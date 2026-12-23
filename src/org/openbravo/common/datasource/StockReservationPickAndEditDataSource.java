@@ -94,6 +94,9 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
   private static final String RELEASED_ID_SUFFIX = "_released";
   private static final String INVENTORY_STATUS_FILTERED = "inventoryStatusFiltered";
   private static final String RESULT = "result";
+  private static final String PRODUCT_ID = "productId";
+  private static final String STORAGE_BIN_ID = "storageBinId";
+  private static final String ATTRIBUTE_SET_VALUE_ID = "attributeSetValueId";
   @Inject
   @Any
   private Instance<DataSourceFilterHook> hooks;
@@ -1159,13 +1162,13 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
         .setParameter("reservationId", reservation.getId());
 
     if (reservation.getAttributeSetValue() != null) {
-      query.setParameter("attributeSetValueId", reservation.getAttributeSetValue().getId());
+      query.setParameter(ATTRIBUTE_SET_VALUE_ID, reservation.getAttributeSetValue().getId());
     }
     if (attributeSetInstancesFiltered != null && !attributeSetInstancesFiltered.isEmpty()) {
       query.setParameterList("attributeSetInstancesFiltered", attributeSetInstancesFiltered);
     }
     if (reservation.getStorageBin() != null) {
-      query.setParameter("storageBinId", reservation.getStorageBin().getId());
+      query.setParameter(STORAGE_BIN_ID, reservation.getStorageBin().getId());
     }
     if (locatorsFiltered != null && !locatorsFiltered.isEmpty()) {
       query.setParameterList(LOCATORS_FILTERED, locatorsFiltered);
@@ -1292,8 +1295,8 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
         .getSession()
         .createQuery(hql, ReservationStock.class)
         .setParameter("reservationId", reservation.getId())
-        .setParameter("storageBinId", sb.getId())
-        .setParameter("attributeSetValueId", as.getId())
+        .setParameter(STORAGE_BIN_ID, sb.getId())
+        .setParameter(ATTRIBUTE_SET_VALUE_ID, as.getId())
         .setMaxResults(1);
 
     rs = !query.list().isEmpty() ? query.list().get(0) : null;
@@ -1387,12 +1390,12 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
     Query<OrderLine> query = OBDal.getInstance()
         .getSession()
         .createQuery(hql, OrderLine.class)
-        .setParameter("productId", reservation.getProduct().getId())
+        .setParameter(PRODUCT_ID, reservation.getProduct().getId())
         .setParameter("reservationId", reservation.getId())
         .setParameterList("warehouses", getOnHandWarehouses(reservation.getOrganization()));
 
     if (reservation.getAttributeSetValue() != null) {
-      query.setParameter("attributeSetValueId", reservation.getAttributeSetValue().getId());
+      query.setParameter(ATTRIBUTE_SET_VALUE_ID, reservation.getAttributeSetValue().getId());
     }
     if (attributeSetInstancesFiltered != null && !attributeSetInstancesFiltered.isEmpty()) {
       query.setParameterList("attributeSetInstancesFiltered", attributeSetInstancesFiltered);
@@ -1577,18 +1580,18 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
     Query<StorageDetail> query = OBDal.getInstance()
         .getSession()
         .createQuery(hql, StorageDetail.class)
-        .setParameter("productId", reservation.getProduct().getId())
+        .setParameter(PRODUCT_ID, reservation.getProduct().getId())
         .setParameter("uomId", reservation.getUOM().getId())
         .setParameter("reservationId", reservation.getId());
 
     if (reservation.getAttributeSetValue() != null) {
-      query.setParameter("attributeSetValueId", reservation.getAttributeSetValue().getId());
+      query.setParameter(ATTRIBUTE_SET_VALUE_ID, reservation.getAttributeSetValue().getId());
     }
     if (attributeSetInstancesFiltered != null && !attributeSetInstancesFiltered.isEmpty()) {
       query.setParameterList("attributeSetInstancesFiltered", attributeSetInstancesFiltered);
     }
     if (reservation.getStorageBin() != null) {
-      query.setParameter("storageBinId", reservation.getStorageBin().getId());
+      query.setParameter(STORAGE_BIN_ID, reservation.getStorageBin().getId());
     }
     if (locatorsFiltered != null && !locatorsFiltered.isEmpty()) {
       query.setParameterList(LOCATORS_FILTERED, locatorsFiltered);
@@ -1714,9 +1717,9 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
     return OBDal.getInstance()
         .getSession()
         .createQuery(hql, String.class)
-        .setParameter("productId", reservation.getProduct().getId())
-        .setParameter("storageBinId", rs.getStorageBin().getId())
-        .setParameter("attributeSetValueId", getAttributeSetValueId(rs))
+        .setParameter(PRODUCT_ID, reservation.getProduct().getId())
+        .setParameter(STORAGE_BIN_ID, rs.getStorageBin().getId())
+        .setParameter(ATTRIBUTE_SET_VALUE_ID, getAttributeSetValueId(rs))
         .setParameter("uomId", reservation.getUOM().getId())
         .uniqueResult();
   }
@@ -1964,13 +1967,13 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
     Query<BigDecimal> query = OBDal.getInstance()
         .getSession()
         .createQuery(hql, BigDecimal.class)
-        .setParameter("productId", product.getId());
+        .setParameter(PRODUCT_ID, product.getId());
 
     if (storageBin != null) {
-      query.setParameter("storageBinId", storageBin.getId());
+      query.setParameter(STORAGE_BIN_ID, storageBin.getId());
     }
     if (attribute != null) {
-      query.setParameter("attributeSetValueId", attribute.getId());
+      query.setParameter(ATTRIBUTE_SET_VALUE_ID, attribute.getId());
     }
     return query.uniqueResult();
   }
@@ -2033,14 +2036,14 @@ public class StockReservationPickAndEditDataSource extends ReadOnlyDataSourceSer
     Query<BigDecimal> query = OBDal.getInstance()
         .getSession()
         .createQuery(hql, BigDecimal.class)
-        .setParameter("productId", product.getId())
+        .setParameter(PRODUCT_ID, product.getId())
         .setParameter("reservationId", reservation.getId());
 
     if (attribute != null && !"0".equals(attribute.getId())) {
-      query.setParameter("attributeSetValueId", attribute.getId());
+      query.setParameter(ATTRIBUTE_SET_VALUE_ID, attribute.getId());
     }
     if (storageBin != null) {
-      query.setParameter("storageBinId", storageBin.getId());
+      query.setParameter(STORAGE_BIN_ID, storageBin.getId());
     }
     return query.uniqueResult();
   }

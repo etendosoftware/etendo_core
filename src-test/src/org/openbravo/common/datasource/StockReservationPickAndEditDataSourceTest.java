@@ -60,9 +60,12 @@ public class StockReservationPickAndEditDataSourceTest {
 
   private static final String STORAGE_DETAIL_ID = "storageDetail";
   private static final String ORDER_LINE_ID = "orderLine";
+  private static final String OTHER_STORAGE_DETAIL_ID = "otherStorageDetail";
+  private static final String PERSISTED_ID = "persisted";
+  private static final String FIRST_TEMPORARY_ID = "temporary1";
+  private static final String SECOND_TEMPORARY_ID = "temporary2";
 
   private MockedStatic<OBDal> mockedOBDal;
-  private OBDal obDal;
   private Query<ReservationStock> stockQuery;
   private Query<String> storageDetailQuery;
   private Reservation reservation;
@@ -72,7 +75,7 @@ public class StockReservationPickAndEditDataSourceTest {
   @SuppressWarnings("unchecked")
   public void setUp() {
     mockedOBDal = Mockito.mockStatic(OBDal.class);
-    obDal = mock(OBDal.class);
+    OBDal obDal = mock(OBDal.class);
     mockedOBDal.when(OBDal::getInstance).thenReturn(obDal);
 
     Session session = mock(Session.class);
@@ -106,71 +109,106 @@ public class StockReservationPickAndEditDataSourceTest {
     mockedOBDal.close();
   }
 
-  /** The same stock gets the same row id although each request creates a new stock line. */
+  /**
+   * The same stock gets the same row id although each request creates a new stock line.
+   *
+   * @throws Exception
+   *     if the datasource method cannot be invoked
+   */
   @Test
   public void autoReservedStockKeepsItsRowIdBetweenRequests() throws Exception {
     List<String> firstRequest = fetchRowIds(Collections.emptySet(), Collections.emptyList(),
-        storageStock("temporary1"));
+        storageStock(FIRST_TEMPORARY_ID));
     List<String> secondRequest = fetchRowIds(Collections.emptySet(), Collections.emptyList(),
-        storageStock("temporary2"));
+        storageStock(SECOND_TEMPORARY_ID));
 
     assertEquals(Collections.singletonList(STORAGE_DETAIL_ID), firstRequest);
     assertEquals(firstRequest, secondRequest);
   }
 
-  /** Delivered stock without storage detail also keeps its row id between requests. */
+  /**
+   * Delivered stock without storage detail also keeps its row id between requests.
+   *
+   * @throws Exception
+   *     if the datasource method cannot be invoked
+   */
   @Test
   public void autoReservedStockWithoutStorageDetailKeepsItsRowId() throws Exception {
     when(storageDetailQuery.uniqueResult()).thenReturn(null);
 
     List<String> firstRequest = fetchRowIds(Collections.emptySet(), Collections.emptyList(),
-        storageStock("temporary1"));
+        storageStock(FIRST_TEMPORARY_ID));
     List<String> secondRequest = fetchRowIds(Collections.emptySet(), Collections.emptyList(),
-        storageStock("temporary2"));
+        storageStock(SECOND_TEMPORARY_ID));
 
     assertEquals(Collections.singletonList("locator_0"), firstRequest);
     assertEquals(firstRequest, secondRequest);
   }
 
-  /** Released and pending stock of the same storage detail are two different rows. */
+  /**
+   * Released and pending stock of the same storage detail are two different rows.
+   *
+   * @throws Exception
+   *     if the datasource method cannot be invoked
+   */
   @Test
   public void releasedAndPendingStockOfSameStorageDetailAreKeptApart() throws Exception {
-    ReservationStock released = storageStock("temporary1");
+    ReservationStock released = storageStock(FIRST_TEMPORARY_ID);
     when(released.getReleased()).thenReturn(BigDecimal.ONE);
 
     List<String> ids = fetchRowIds(Collections.emptySet(), Collections.emptyList(), released,
-        storageStock("temporary2"));
+        storageStock(SECOND_TEMPORARY_ID));
 
-    assertEquals(Arrays.asList("storageDetail_released", "storageDetail"), ids);
+    assertEquals(Arrays.asList(STORAGE_DETAIL_ID + "_released", STORAGE_DETAIL_ID), ids);
   }
 
-  /** Several selected rows do not duplicate the auto reserved one. */
+  /**
+   * Several selected rows do not duplicate the auto reserved one.
+   *
+   * @throws Exception
+   *     if the datasource method cannot be invoked
+   */
   @Test
   public void selectedRowsDoNotDuplicateAutoReservedStock() throws Exception {
     List<String> rowIds = fetchRowIds(Collections.emptySet(),
-        Arrays.asList(STORAGE_DETAIL_ID, "otherStorageDetail"), storageStock("temporary"));
+        Arrays.asList(STORAGE_DETAIL_ID, OTHER_STORAGE_DETAIL_ID), storageStock("temporary"));
 
     assertEquals(Collections.singletonList(STORAGE_DETAIL_ID), rowIds);
   }
 
-  /** Stock lines that already existed keep their own id, used to update released lines. */
+  /**
+   * Stock lines that already existed keep their own id, used to update released lines.
+   *
+   * @throws Exception
+   *     if the datasource method cannot be invoked
+   */
   @Test
   public void persistedStockKeepsItsOwnId() throws Exception {
-    List<String> rowIds = fetchRowIds(Collections.singleton("persisted"), Collections.emptyList(),
-        storageStock("persisted"));
+    List<String> rowIds = fetchRowIds(Collections.singleton(PERSISTED_ID), Collections.emptyList(),
+        storageStock(PERSISTED_ID));
 
-    assertEquals(Collections.singletonList("persisted"), rowIds);
+    assertEquals(Collections.singletonList(PERSISTED_ID), rowIds);
   }
 
-  /** Without auto reservation the ids are not replaced. */
+  /**
+   * Without auto reservation the ids are not replaced.
+   *
+   * @throws Exception
+   *     if the datasource method cannot be invoked
+   */
   @Test
   public void stockKeepsItsOwnIdWithoutAutoReservation() throws Exception {
-    List<String> rowIds = fetchRowIds(null, Collections.emptyList(), storageStock("persisted"));
+    List<String> rowIds = fetchRowIds(null, Collections.emptyList(), storageStock(PERSISTED_ID));
 
-    assertEquals(Collections.singletonList("persisted"), rowIds);
+    assertEquals(Collections.singletonList(PERSISTED_ID), rowIds);
   }
 
-  /** Stock reserved against a purchase order line uses the id of that line. */
+  /**
+   * Stock reserved against a purchase order line uses the id of that line.
+   *
+   * @throws Exception
+   *     if the datasource method cannot be invoked
+   */
   @Test
   public void autoReservedPurchaseOrderStockUsesTheOrderLineId() throws Exception {
     ReservationStock stock = mock(ReservationStock.class);
@@ -185,7 +223,12 @@ public class StockReservationPickAndEditDataSourceTest {
     assertEquals(Collections.singletonList(ORDER_LINE_ID), rowIds);
   }
 
-  /** A selected storage detail already listed as reserved stock is not listed twice. */
+  /**
+   * A selected storage detail already listed as reserved stock is not listed twice.
+   *
+   * @throws Exception
+   *     if the datasource method cannot be invoked
+   */
   @Test
   public void selectedStorageDetailIsNotListedTwice() throws Exception {
     Method addMissingRows = StockReservationPickAndEditDataSource.class
@@ -196,9 +239,9 @@ public class StockReservationPickAndEditDataSourceTest {
 
     addMissingRows.invoke(new StockReservationPickAndEditDataSource(), result,
         Arrays.asList(Collections.singletonMap("id", STORAGE_DETAIL_ID),
-            Collections.singletonMap("id", "otherStorageDetail")));
+            Collections.singletonMap("id", OTHER_STORAGE_DETAIL_ID)));
 
-    assertEquals(Arrays.asList(STORAGE_DETAIL_ID, "otherStorageDetail"),
+    assertEquals(Arrays.asList(STORAGE_DETAIL_ID, OTHER_STORAGE_DETAIL_ID),
         result.stream().map(row -> row.get("id")).collect(Collectors.toList()));
   }
 
