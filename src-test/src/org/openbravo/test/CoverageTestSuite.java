@@ -84,6 +84,7 @@ import org.openbravo.common.actionhandler.copyfromorderprocess.CopyFromOrdersPro
 import org.openbravo.common.actionhandler.createlinesfromprocess.CreateInvoiceLinesFromInOutLinesTest;
 import org.openbravo.common.actionhandler.createlinesfromprocess.CreateInvoiceLinesFromOrderLinesTest;
 import org.openbravo.common.datasource.CostingTransactionsHQLTransformerTest;
+import org.openbravo.common.datasource.StockReservationPickAndEditDataSourceTest;
 import org.openbravo.common.filterexpression.AgingGeneralLedgerFilterExpressionTest;
 import org.openbravo.common.hooks.ConvertQuotationIntoOrderHookManagerTest;
 import org.openbravo.common.hooks.DataSourceFilterHookTest;
@@ -377,6 +378,7 @@ import org.openbravo.userinterface.selector.DefaultExpressionCalloutTest;
 
     // common.datasource
     CostingTransactionsHQLTransformerTest.class,
+    StockReservationPickAndEditDataSourceTest.class,
 
     // common.filterexpression
     AgingGeneralLedgerFilterExpressionTest.class,
