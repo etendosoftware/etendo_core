@@ -58,8 +58,14 @@ def artifactID = 'etendo-core'
 def javaPackage = group + '.' + artifactID
 
 java {
-  sourceCompatibility = JavaVersion.VERSION_17
-  targetCompatibility = JavaVersion.VERSION_17
+  sourceCompatibility = JavaVersion.VERSION_25
+  targetCompatibility = JavaVersion.VERSION_25
+}
+
+// Java 25 bytecode (class file 69) for every Java compile task (main, test, modules),
+// and API use checked against the Java 25 library.
+tasks.withType(JavaCompile).configureEach {
+  options.release = 25
 }
 
 jar {
