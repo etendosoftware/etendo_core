@@ -326,6 +326,9 @@
       <index name="FACT_ACCT_TYPE" unique="false">
         <index-column name="FACTACCTTYPE"/>
       </index>
+      <index name="FACT_ACCT_UPDATED" unique="false">
+        <index-column name="UPDATED"/>
+      </index>
       <check name="FACT_ACCT_ISACTIVE_CHECK"><![CDATA[ISACTIVE IN ('Y', 'N')]]></check>
       <check name="FACT_ACCT_ISMODIFY_CHECK"><![CDATA[ISMODIFY IN ('Y', 'N')]]></check>
     </table>
