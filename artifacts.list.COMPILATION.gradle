@@ -37,7 +37,6 @@ List<String> _dependenciesListCOMPILATION = [
   // Reporting and Document Generation
   'com.itextpdf:itextpdf:5.5.0',
   'com.lowagie:itext:2.1.7',
-  'jfree:jfreechart:1.0.12',
   'net.sf.jasperreports:jasperreports:7.1.1',
   'net.sf.jasperreports:jasperreports-servlets:7.1.1',
   'net.sf.jasperreports:jasperreports-chart-themes:7.1.1',
@@ -196,7 +195,6 @@ List<String> _dependenciesListCOMPILATION = [
   'jakarta.el:jakarta.el-api:5.0.0',
   'jakarta.enterprise:jakarta.enterprise.lang-model:4.0.1',
   'jakarta.interceptor:jakarta.interceptor-api:2.1.0',
-  'jfree:jcommon:1.0.15',
   'net.sf.barcode4j:barcode4j:2.1',
   'net.sf.jasperreports:jasperreports-barcode4j:7.1.1',
   'net.sf.jasperreports:jasperreports-charts:7.1.1',
