@@ -196,6 +196,7 @@ import org.openbravo.test.referencedinventory.ReferencedInventoryTestSuite;
 import org.openbravo.test.reporting.AllJrxmlCompilation;
 import org.openbravo.test.reporting.BPContactEmailSelectorTest;
 import org.openbravo.test.reporting.CompiledReportsCacheTest;
+import org.openbravo.test.reporting.JasperReportsCompilation;
 import org.openbravo.test.reporting.ReportingUtilsTest;
 import org.openbravo.test.role.RoleTestSuite;
 import org.openbravo.test.role.inheritance.RoleInheritanceTestSuite;
@@ -448,6 +449,7 @@ import org.openbravo.userinterface.selectors.test.ExpressionsTest;
     AllJrxmlCompilation.class, //
     CompiledReportsCacheTest.class,
     JasperIntegrationTest.class, //
+    JasperReportsCompilation.class, //
     ReportingUtilsTest.class, //
 
     // Product Services

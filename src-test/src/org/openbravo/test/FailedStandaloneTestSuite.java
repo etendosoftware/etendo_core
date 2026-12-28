@@ -29,7 +29,6 @@ import org.openbravo.client.kernel.freemarker.test.GenerateComponentTest;
 import org.openbravo.client.kernel.freemarker.test.LabelTest;
 import org.openbravo.client.kernel.test.CompressionTest;
 import org.openbravo.test.model.IndexesTest;
-import org.openbravo.test.reporting.JasperReportsCompilation;
 import org.openbravo.test.views.ViewGeneration;
 import org.openbravo.test.xml.ClientExportImportTest;
 
@@ -66,7 +65,6 @@ import org.openbravo.test.xml.ClientExportImportTest;
         CompressionTest.class, //
 
         // jasper
-        JasperReportsCompilation.class, //
 
         // others
         ViewGeneration.class,

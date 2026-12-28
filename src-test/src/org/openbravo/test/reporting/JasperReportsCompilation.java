@@ -45,21 +45,17 @@ public class JasperReportsCompilation {
   @Issue("31709")
   public void jrxmlShouldBeCompiledWithAllSupportedJDKs() throws JRException, IOException {
     String jrxml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" //
-        + "<jasperReport bottomMargin=\"20\" columnWidth=\"535\" leftMargin=\"30\" name=\"ReportTrialBalancePDF\" pageHeight=\"842\" pageWidth=\"595\" rightMargin=\"30\" topMargin=\"20\" uuid=\"94f73212-0a4e-4d01-a77d-7c1011919e14\"\n" //
-        + "  xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns=\"http://jasperreports.sourceforge.net/jasperreports\" xsi:schemaLocation=\"http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd\">\n" //
-        + "  <import value=\"net.sf.jasperreports.engine.*\"/>\n" //
-        + "  <import value=\"java.util.*\"/>\n" //
+        + "<jasperReport bottomMargin=\"20\" columnWidth=\"535\" leftMargin=\"30\" name=\"ReportTrialBalancePDF\" pageHeight=\"842\" pageWidth=\"595\" rightMargin=\"30\" topMargin=\"20\" uuid=\"94f73212-0a4e-4d01-a77d-7c1011919e14\">\n" //
+        + "  <import>net.sf.jasperreports.engine.*</import>\n" //
+        + "  <import>java.util.*</import>\n" //
         + "\n" //
-        + "  <pageFooter>\n" //
-        + "    <band height=\"40\">\n" //
-        + "      <textField>\n" //
-        + "        <reportElement height=\"16\" width=\"257\" x=\"245\" y=\"15\"/>\n" //
+        + "  <pageFooter height=\"40\">\n" //
+        + "    <element kind=\"textField\" x=\"245\" y=\"15\" width=\"257\" height=\"16\">\n" //
 
         // this was the problematic instruction
-        + "        <textFieldExpression><![CDATA[\"xx\".replace(\"x\",\"1\")]]></textFieldExpression>\n" //
+        + "      <expression><![CDATA[\"xx\".replace(\"x\",\"1\")]]></expression>\n" //
 
-        + "      </textField>\n" //
-        + "    </band>\n" //
+        + "    </element>\n" //
         + "  </pageFooter>\n" //
         + "</jasperReport>";
     JasperDesign jasperDesign = JRXmlLoader.load(IOUtils.toInputStream(jrxml, "UTF-8"));
@@ -73,22 +69,18 @@ public class JasperReportsCompilation {
   @Test
   public void jrxmlShouldBeCompiledWithJDK11OrHigher() throws JRException, IOException {
     String jrxml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" //
-        + "<jasperReport bottomMargin=\"20\" columnWidth=\"535\" leftMargin=\"30\" name=\"ReportTrialBalancePDF\" pageHeight=\"842\" pageWidth=\"595\" rightMargin=\"30\" topMargin=\"20\" uuid=\"94f73212-0a4e-4d01-a77d-7c1011919e14\"\n" //
-        + "  xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns=\"http://jasperreports.sourceforge.net/jasperreports\" xsi:schemaLocation=\"http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd\">\n" //
-        + "  <import value=\"net.sf.jasperreports.engine.*\"/>\n" //
-        + "  <import value=\"java.util.*\"/>\n" //
-        + "  <import value=\"java.util.Arrays\"/>\n"
-        + "  <import value=\"java.util.stream.Collectors\"/>\n" + "\n" //
-        + "  <pageFooter>\n" //
-        + "    <band height=\"40\">\n" //
-        + "      <textField>\n" //
-        + "        <reportElement height=\"16\" width=\"257\" x=\"245\" y=\"15\"/>\n" //
+        + "<jasperReport bottomMargin=\"20\" columnWidth=\"535\" leftMargin=\"30\" name=\"ReportTrialBalancePDF\" pageHeight=\"842\" pageWidth=\"595\" rightMargin=\"30\" topMargin=\"20\" uuid=\"94f73212-0a4e-4d01-a77d-7c1011919e14\">\n" //
+        + "  <import>net.sf.jasperreports.engine.*</import>\n" //
+        + "  <import>java.util.*</import>\n" //
+        + "  <import>java.util.Arrays</import>\n"
+        + "  <import>java.util.stream.Collectors</import>\n" + "\n" //
+        + "  <pageFooter height=\"40\">\n" //
+        + "    <element kind=\"textField\" x=\"245\" y=\"15\" width=\"257\" height=\"16\">\n" //
 
         // this was the problematic instruction
-        + "        <textFieldExpression><![CDATA[Arrays.asList(\" \", \" \").stream().filter((var a) -> a.equals(a)).collect(Collectors.joining(\",\"))]]></textFieldExpression>\n" //
+        + "      <expression><![CDATA[Arrays.asList(\" \", \" \").stream().filter((var a) -> a.equals(a)).collect(Collectors.joining(\",\"))]]></expression>\n" //
 
-        + "      </textField>\n" //
-        + "    </band>\n" //
+        + "    </element>\n" //
         + "  </pageFooter>\n" //
         + "</jasperReport>";
     JasperDesign jasperDesign = JRXmlLoader.load(IOUtils.toInputStream(jrxml, "UTF-8"));
