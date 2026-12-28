@@ -36,7 +36,6 @@ List<String> _dependenciesListCOMPILATION = [
 
   // Reporting and Document Generation
   'com.itextpdf:itextpdf:5.5.0',
-  'com.lowagie:itext:2.1.7',
   'net.sf.jasperreports:jasperreports:7.1.1',
   'net.sf.jasperreports:jasperreports-servlets:7.1.1',
   'net.sf.jasperreports:jasperreports-chart-themes:7.1.1',
