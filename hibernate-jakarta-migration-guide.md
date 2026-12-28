@@ -1173,7 +1173,7 @@ This can be applied on Etendo 26: `URI.create(...).toURL()` behaves the same on 
 
 ### D1. `.jrxml` files must be converted to the JasperReports 7 format
 
-**When it breaks:** Runtime (the report doesn't open or print) · **When:** Post · **How:** Automatic (converter), then print the report to check it
+**When it breaks:** Runtime (the report doesn't open or print) · **When:** Post · **How:** Automatic (`jasper.migrate`), then print the report to check it
 
 Etendo 27 uses **JasperReports 7.1.1** (Etendo 26: 6.17). Jasper 7 can't read the `.jrxml` format of earlier versions: the report fails with `JRException: Unable to load report`. Nothing fails when the module is built.
 
@@ -1185,10 +1185,39 @@ grep -rl --include=*.jrxml "sourceforge.net/jasperreports" modules/
 
 #### How to migrate
 
-Convert the files with one of these tools. Don't rewrite them by hand.
+The Etendo Gradle plugin 27.1.0 ([M1](#m1-project-buildgradle-core-version-and-etendo-gradle-plugins-2710)) brings two tasks. Don't rewrite the files by hand.
 
-- **Etendo report converter** (many files, no user interface). It reads each report with the official Jasper 6 library and writes it with the official Jasper 7 library. A report with something that has no equivalent is listed as `FAILED` and stays as it was. XML comments are not kept.
-- **Jaspersoft Studio 7** (one report at a time): open the report and save it.
+1. Commit your modules, so that you can review the changes with `git diff`.
+2. Check the reports. This task changes nothing:
+
+    ```bash
+    ./gradlew jasper.validate                                # all the modules in modules/
+    ./gradlew jasper.validate -Ppkg=com.my.module            # one module
+    ./gradlew jasper.validate -Ppkg=com.my.module,com.other  # several modules
+    ```
+
+3. Migrate them. The task validates **all** the reports first. If one is invalid, it stops and changes no file:
+
+    ```bash
+    ./gradlew jasper.migrate                                 # accepts -Ppkg too
+    ./gradlew jasper.migrate -PskipInvalid=true              # migrate the valid ones and leave the others as they are
+    ```
+
+4. Print each migrated report. The tasks check the design of the report, not its Java expressions or its data.
+
+What the tasks list:
+
+| Line | Meaning |
+|---|---|
+| `VALID` / `MIGRATED` | The report can be migrated / was migrated |
+| `INVALID` | The report can't be migrated, with the reason. Fix it, or convert it with Jaspersoft Studio 7 (open it and save it) |
+| `RECOMPILE` | A compiled `.jasper` file that Jasper 7 can't load ([D2](#d2-compiled-reports-jasper-must-be-compiled-again)) |
+
+- The official Jasper 6 library reads each report and the official Jasper 7 library writes it. A report is valid when Jasper 6 can read it, everything in it has an equivalent in Jasper 7, Jasper 7 reads the result again without differences and finds no new design errors, and the file can be written.
+- Reports already in the new format are not changed, so the task can run again at any time.
+- The folders `build` and `WebContent` are skipped.
+- XML comments and the original indentation are not kept. `.jrtx` style templates are not migrated.
+- The first run downloads both Jasper versions from the repositories of the project. They are not added to the project.
 
 What changes in the file:
 
@@ -1223,7 +1252,7 @@ A `.jasper` file compiled with an earlier version can't be loaded: `InvalidClass
 
 #### How to migrate
 
-1. Find the files: `find modules -name '*.jasper'`. The report converter also lists them (`RECOMPILE`).
+1. Find the files: `find modules -name '*.jasper'`. `./gradlew jasper.validate` lists the ones that Jasper 7 can't load (`RECOMPILE`).
 2. Convert the `.jrxml` ([D1](#d1-jrxml-files-must-be-converted-to-the-jasperreports-7-format)) and compile it again with JasperReports 7.1.1.
 3. Delete the `.jasper` files that no report or Java class uses. Etendo compiles `.jrxml` files when they are printed.
 
@@ -1231,7 +1260,7 @@ A `.jasper` file compiled with an earlier version can't be loaded: `InvalidClass
 
 ### D3. Borders without a width lose the width of the style
 
-**When it breaks:** Runtime (behavior change) · **When:** Pre · **How:** Automatic (report converter)
+**When it breaks:** Runtime (behavior change) · **When:** Pre · **How:** Automatic (`jasper.migrate`)
 
 When an element sets the color of a border but not its width, Jasper 6 took the width from the style of the element. Jasper 7 doesn't, and the border isn't printed. No error is shown.
 
@@ -1245,7 +1274,7 @@ When an element sets the color of a border but not its width, Jasper 6 took the 
 <box><leftPen lineWidth="1.0" lineColor="#959595"/></box>
 ```
 
-The report converter writes the width. Jaspersoft Studio doesn't: after converting with Studio, look for `<leftPen lineColor=`, `<rightPen lineColor=`, `<topPen lineColor=` and `<bottomPen lineColor=`.
+`jasper.migrate` ([D1](#d1-jrxml-files-must-be-converted-to-the-jasperreports-7-format)) writes the width. Jaspersoft Studio doesn't: after converting with Studio, look for `<leftPen lineColor=`, `<rightPen lineColor=`, `<topPen lineColor=` and `<bottomPen lineColor=`.
 
 ---
 
