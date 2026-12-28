@@ -18,8 +18,6 @@
  */
 package org.openbravo.report.jasper;
 
-import java.util.concurrent.ExecutorService;
-
 import org.openbravo.client.kernel.RequestContext;
 
 import net.sf.jasperreports.engine.fill.JRBaseFiller;
@@ -40,13 +38,8 @@ public class SubreportRunnerFactory extends ThreadPoolSubreportRunnerFactory {
   public JRSubreportRunner createSubreportRunner(JRFillSubreport fillSubreport,
       JRBaseFiller subreportFiller) {
     JRFillContext fillContext = subreportFiller.getFillContext();
-    ExecutorServiceDisposable executor = (ExecutorServiceDisposable) fillContext
-        .getFillCache(THREAD_POOL_KEY);
-    if (executor == null) {
-      ExecutorService threadExecutor = createThreadExecutor(fillContext);
-      executor = new ExecutorServiceDisposable(threadExecutor);
-      fillContext.setFillCache(THREAD_POOL_KEY, executor);
-    }
+    ExecutorServiceDisposable executor = fillContext.getFillCache(THREAD_POOL_KEY,
+        () -> new ExecutorServiceDisposable(createThreadExecutor(fillContext)));
 
     return new SubreportRunner(fillSubreport, subreportFiller, executor.getExecutorService(),
         RequestContext.get().getRequest());
