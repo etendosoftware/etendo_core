@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -39,6 +40,8 @@ import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperReport;
 import net.sf.jasperreports.engine.SimpleJasperReportsContext;
+import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
+import net.sf.jasperreports.engine.design.JRDesignField;
 import net.sf.jasperreports.engine.fill.JRFillContext;
 import net.sf.jasperreports.engine.fill.JRSubreportRunnerFactory;
 import net.sf.jasperreports.engine.xml.JRXmlLoader;
@@ -67,6 +70,22 @@ public class JasperIntegrationTest {
 
     fill(parent, child, CountingFactory.class);
     assertEquals(2, CountingFactory.EXECUTORS.get(), "each report has its own executor");
+  }
+
+  @Test
+  void readsJavaBeans() throws JRException {
+    JRDesignField field = new JRDesignField();
+    field.setName("name");
+    field.setValueClass(String.class);
+    JRBeanCollectionDataSource beans = new JRBeanCollectionDataSource(List.of(new Bean()));
+    assertTrue(beans.next());
+    assertEquals("etendo", beans.getFieldValue(field));
+  }
+
+  public static class Bean {
+    public String getName() {
+      return "etendo";
+    }
   }
 
   @Test
