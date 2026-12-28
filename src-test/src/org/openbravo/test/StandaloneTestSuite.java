@@ -242,6 +242,7 @@ import org.openbravo.test.xml.EntityXMLImportTestSingle;
 import org.openbravo.test.xml.EntityXMLImportTestWarning;
 import org.openbravo.test.xml.EntityXMLIssues;
 import org.openbravo.test.xml.UniqueConstraintImportTest;
+import org.openbravo.translate.TranslateTest;
 import org.openbravo.userinterface.selectors.test.ExpressionsTest;
 
 /**
@@ -451,6 +452,9 @@ import org.openbravo.userinterface.selectors.test.ExpressionsTest;
     JasperIntegrationTest.class, //
     JasperReportsCompilation.class, //
     ReportingUtilsTest.class, //
+
+    // translation
+    TranslateTest.class,
 
     // Product Services
     ServicesTest.class, //
