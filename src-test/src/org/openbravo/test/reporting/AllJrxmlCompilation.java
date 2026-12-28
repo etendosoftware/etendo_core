@@ -112,6 +112,7 @@ public class AllJrxmlCompilation extends WeldBaseTest {
   private static Stream<Path> parameters() throws IOException {
     final List<Path> allJasperFiles = new ArrayList<>();
     allJasperFiles.addAll(getJrxmlTemplates("src"));
+    allJasperFiles.addAll(getJrxmlTemplates("modules_core"));
     allJasperFiles.addAll(getJrxmlTemplates("modules"));
     return allJasperFiles.stream();
   }

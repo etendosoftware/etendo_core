@@ -1,214 +1,175 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="ReportReconciliation" pageWidth="595" pageHeight="842" columnWidth="495" leftMargin="50" rightMargin="50" topMargin="50" bottomMargin="50" uuid="e13c9c87-3b33-4f48-a07d-126ffc8c7729">
+<jasperReport name="ReportReconciliation" dpi="72" pageWidth="595" pageHeight="842" columnWidth="495" leftMargin="50" rightMargin="50" topMargin="50" bottomMargin="50" uuid="e13c9c87-3b33-4f48-a07d-126ffc8c7729">
 	<property name="net.sf.jasperreports.awt.ignore.missing.font" value="true"/>
 	<property name="ireport.scriptlethandling" value="0"/>
 	<property name="ireport.encoding" value="UTF-8"/>
 	<property name="ireport.zoom" value="1.652892561983471"/>
 	<property name="ireport.x" value="0"/>
 	<property name="ireport.y" value="0"/>
-	<import value="net.sf.jasperreports.engine.*"/>
-	<import value="java.util.*"/>
-	<import value="net.sf.jasperreports.engine.data.*"/>
+	<import>net.sf.jasperreports.engine.*</import>
+	<import>java.util.*</import>
+	<import>net.sf.jasperreports.engine.data.*</import>
 	<style name="Gray" mode="Opaque" forecolor="#000000" backcolor="#CCCCCC"/>
-	<style name="DarkGray" mode="Opaque" forecolor="#FFFFFF" backcolor="#555555" vAlign="Middle" fontName="Bitstream Vera Sans" fontSize="18" isBold="true">
+	<style name="DarkGray" mode="Opaque" forecolor="#FFFFFF" backcolor="#555555" vTextAlign="Middle" vImageAlign="Middle" fontName="Bitstream Vera Sans" fontSize="18.0" bold="true">
 		<box leftPadding="5"/>
 	</style>
 	<parameter name="SUBREPORT_DIR" class="java.lang.String">
 		<defaultValueExpression><![CDATA["./"]]></defaultValueExpression>
 	</parameter>
-	<parameter name="SUBREPORT_OUTPAYMENT" class="net.sf.jasperreports.engine.JasperReport" isForPrompting="false"/>
-	<parameter name="SUBREPORT_OUTDEPOSIT" class="net.sf.jasperreports.engine.JasperReport" isForPrompting="false"/>
-	<parameter name="SUBREPORT_UNRECBS" class="net.sf.jasperreports.engine.JasperReport" isForPrompting="false"/>
-	<parameter name="DATE" class="java.util.Date" isForPrompting="false"/>
-	<parameter name="NUMBERFORMAT" class="java.text.DecimalFormat" isForPrompting="false"/>
-	<parameter name="ACC_BAL_OB" class="java.math.BigDecimal" isForPrompting="false"/>
-	<parameter name="ADJ_ACC_BAL_OB" class="java.math.BigDecimal" isForPrompting="false"/>
-	<parameter name="FINACCOUNT_INFO" class="java.lang.String" isForPrompting="false"/>
-	<parameter name="RECONCILIATION_ID" class="java.lang.String" isForPrompting="false"/>
-	<parameter name="DATEFORMAT" class="java.text.SimpleDateFormat" isForPrompting="false"/>
-	<parameter name="END_BALANCE" class="java.math.BigDecimal" isForPrompting="false"/>
-	<parameter name="REPORT_TYPE" class="java.lang.String" isForPrompting="false">
+	<parameter name="SUBREPORT_OUTPAYMENT" forPrompting="false" class="net.sf.jasperreports.engine.JasperReport"/>
+	<parameter name="SUBREPORT_OUTDEPOSIT" forPrompting="false" class="net.sf.jasperreports.engine.JasperReport"/>
+	<parameter name="SUBREPORT_UNRECBS" forPrompting="false" class="net.sf.jasperreports.engine.JasperReport"/>
+	<parameter name="DATE" forPrompting="false" class="java.util.Date"/>
+	<parameter name="NUMBERFORMAT" forPrompting="false" class="java.text.DecimalFormat"/>
+	<parameter name="ACC_BAL_OB" forPrompting="false" class="java.math.BigDecimal"/>
+	<parameter name="ADJ_ACC_BAL_OB" forPrompting="false" class="java.math.BigDecimal"/>
+	<parameter name="FINACCOUNT_INFO" forPrompting="false" class="java.lang.String"/>
+	<parameter name="RECONCILIATION_ID" forPrompting="false" class="java.lang.String"/>
+	<parameter name="DATEFORMAT" forPrompting="false" class="java.text.SimpleDateFormat"/>
+	<parameter name="END_BALANCE" forPrompting="false" class="java.math.BigDecimal"/>
+	<parameter name="REPORT_TYPE" forPrompting="false" class="java.lang.String">
 		<defaultValueExpression><![CDATA["DETAIL"]]></defaultValueExpression>
 	</parameter>
-	<parameter name="AMT_OUT_PAYMENT" class="java.math.BigDecimal" isForPrompting="false"/>
-	<parameter name="AMT_OUT_DEPOSIT" class="java.math.BigDecimal" isForPrompting="false"/>
-	<parameter name="AMT_UNREC_BSLINE" class="java.math.BigDecimal" isForPrompting="false"/>
-	<parameter name="SHOW_BAND_PAYMENT" class="java.lang.Boolean" isForPrompting="false"/>
-	<parameter name="SHOW_BAND_DEPOSIT" class="java.lang.Boolean" isForPrompting="false"/>
-	<parameter name="SHOW_BAND_BSLINE" class="java.lang.Boolean" isForPrompting="false"/>
-	<queryString>
-		<![CDATA[SELECT 1 as dummy FROM DUAL]]>
-	</queryString>
+	<parameter name="AMT_OUT_PAYMENT" forPrompting="false" class="java.math.BigDecimal"/>
+	<parameter name="AMT_OUT_DEPOSIT" forPrompting="false" class="java.math.BigDecimal"/>
+	<parameter name="AMT_UNREC_BSLINE" forPrompting="false" class="java.math.BigDecimal"/>
+	<parameter name="SHOW_BAND_PAYMENT" forPrompting="false" class="java.lang.Boolean"/>
+	<parameter name="SHOW_BAND_DEPOSIT" forPrompting="false" class="java.lang.Boolean"/>
+	<parameter name="SHOW_BAND_BSLINE" forPrompting="false" class="java.lang.Boolean"/>
+	<query language="sql"><![CDATA[SELECT 1 as dummy FROM DUAL]]></query>
 	<field name="DUMMY" class="java.math.BigDecimal"/>
 	<group name="Opening Balance">
-		<groupExpression><![CDATA[]]></groupExpression>
+		<expression><![CDATA[]]></expression>
 		<groupHeader>
 			<band height="30" splitType="Stretch">
-				<rectangle>
-					<reportElement key="rectangle-1" style="Gray" x="0" y="7" width="495" height="15" uuid="c131ded8-d8f2-4052-addb-c98d78860259"/>
-				</rectangle>
-				<textField isBlankWhenNull="false">
-					<reportElement key="textField-3" x="1" y="8" width="70" height="14" uuid="f698ef9c-e197-4c6e-b8c2-937f07ae24ee"/>
+				<element kind="rectangle" uuid="c131ded8-d8f2-4052-addb-c98d78860259" key="rectangle-1" x="0" y="7" width="495" height="15" style="Gray"/>
+				<element kind="textField" uuid="f698ef9c-e197-4c6e-b8c2-937f07ae24ee" key="textField-3" x="1" y="8" width="70" height="14" blankWhenNull="false" vTextAlign="Middle">
 					<box leftPadding="5">
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement verticalAlignment="Middle"/>
-					<textFieldExpression><![CDATA[$P{DATE}]]></textFieldExpression>
-				</textField>
-				<textField isBlankWhenNull="false">
-					<reportElement key="textField-6" x="380" y="8" width="115" height="14" uuid="e20b0215-be5f-4bc9-8484-c1216fa7abff"/>
+					<expression><![CDATA[$P{DATE}]]></expression>
+				</element>
+				<element kind="textField" uuid="e20b0215-be5f-4bc9-8484-c1216fa7abff" key="textField-6" x="380" y="8" width="115" height="14" blankWhenNull="false" hTextAlign="Right" vTextAlign="Middle">
 					<box rightPadding="5">
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Right" verticalAlignment="Middle"/>
-					<textFieldExpression><![CDATA[($P{ACC_BAL_OB}!=null) ? $P{NUMBERFORMAT}.format($P{ACC_BAL_OB}).toString() : new String(" ")]]></textFieldExpression>
-				</textField>
-				<staticText>
-					<reportElement key="staticText-23" x="70" y="8" width="310" height="14" uuid="dedb8b72-67d5-42c2-a44c-3d47b6b1172a"/>
+					<expression><![CDATA[($P{ACC_BAL_OB}!=null) ? $P{NUMBERFORMAT}.format($P{ACC_BAL_OB}).toString() : new String(" ")]]></expression>
+				</element>
+				<element kind="staticText" uuid="dedb8b72-67d5-42c2-a44c-3d47b6b1172a" key="staticText-23" x="70" y="8" width="310" height="14" vTextAlign="Middle">
 					<box leftPadding="5">
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement verticalAlignment="Middle"/>
 					<text><![CDATA[Account Balance In Openbravo]]></text>
-				</staticText>
+				</element>
 			</band>
 		</groupHeader>
 		<groupFooter>
 			<band height="40" splitType="Stretch">
-				<rectangle>
-					<reportElement key="rectangle-2" style="Gray" x="0" y="3" width="495" height="15" uuid="77a6adec-f717-4469-8907-19ca51c860c1"/>
-				</rectangle>
-				<textField isBlankWhenNull="false">
-					<reportElement key="textField-7" x="1" y="4" width="70" height="14" uuid="ebd65b0c-a05a-46df-9310-62f0c0167fd8"/>
+				<element kind="rectangle" uuid="77a6adec-f717-4469-8907-19ca51c860c1" key="rectangle-2" x="0" y="3" width="495" height="15" style="Gray"/>
+				<element kind="textField" uuid="ebd65b0c-a05a-46df-9310-62f0c0167fd8" key="textField-7" x="1" y="4" width="70" height="14" blankWhenNull="false" vTextAlign="Middle">
 					<box leftPadding="5">
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement verticalAlignment="Middle"/>
-					<textFieldExpression><![CDATA[$P{DATE}]]></textFieldExpression>
-				</textField>
-				<textField isBlankWhenNull="false">
-					<reportElement key="textField-8" x="380" y="4" width="115" height="14" uuid="11a2be14-6b04-4850-9721-79f5d8c65ab9"/>
+					<expression><![CDATA[$P{DATE}]]></expression>
+				</element>
+				<element kind="textField" uuid="11a2be14-6b04-4850-9721-79f5d8c65ab9" key="textField-8" x="380" y="4" width="115" height="14" blankWhenNull="false" hTextAlign="Right" vTextAlign="Middle">
 					<box rightPadding="5">
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Right" verticalAlignment="Middle"/>
-					<textFieldExpression><![CDATA[($P{ADJ_ACC_BAL_OB}!=null) ? "(" + $P{NUMBERFORMAT}.format($P{ADJ_ACC_BAL_OB}).toString() + ")" : new String(" ")]]></textFieldExpression>
-				</textField>
-				<staticText>
-					<reportElement key="staticText-24" x="70" y="4" width="310" height="14" uuid="ec4b912e-f847-461b-8cdf-52b0851fa4cc"/>
+					<expression><![CDATA[($P{ADJ_ACC_BAL_OB}!=null) ? "(" + $P{NUMBERFORMAT}.format($P{ADJ_ACC_BAL_OB}).toString() + ")" : new String(" ")]]></expression>
+				</element>
+				<element kind="staticText" uuid="ec4b912e-f847-461b-8cdf-52b0851fa4cc" key="staticText-24" x="70" y="4" width="310" height="14" vTextAlign="Middle">
 					<box leftPadding="5">
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement verticalAlignment="Middle"/>
 					<text><![CDATA[Adjusted Account Balance in Openbravo]]></text>
-				</staticText>
-				<rectangle>
-					<reportElement key="rectangle-3" style="Gray" x="0" y="18" width="495" height="15" uuid="83c149f4-c94e-4277-a9e1-cd66915411b9"/>
-				</rectangle>
-				<textField isBlankWhenNull="false">
-					<reportElement key="textField-9" x="1" y="19" width="70" height="14" uuid="2ff6df70-fba7-437f-ab4d-79ed1d76b535"/>
+				</element>
+				<element kind="rectangle" uuid="83c149f4-c94e-4277-a9e1-cd66915411b9" key="rectangle-3" x="0" y="18" width="495" height="15" style="Gray"/>
+				<element kind="textField" uuid="2ff6df70-fba7-437f-ab4d-79ed1d76b535" key="textField-9" x="1" y="19" width="70" height="14" blankWhenNull="false" vTextAlign="Middle">
 					<box leftPadding="5">
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement verticalAlignment="Middle"/>
-					<textFieldExpression><![CDATA[$P{DATE}]]></textFieldExpression>
-				</textField>
-				<textField isBlankWhenNull="false">
-					<reportElement key="textField-10" x="380" y="19" width="115" height="14" uuid="1e1fd754-07de-49f9-a954-ee948b9ae3a0"/>
+					<expression><![CDATA[$P{DATE}]]></expression>
+				</element>
+				<element kind="textField" uuid="1e1fd754-07de-49f9-a954-ee948b9ae3a0" key="textField-10" x="380" y="19" width="115" height="14" blankWhenNull="false" hTextAlign="Right" vTextAlign="Middle">
 					<box rightPadding="5">
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Right" verticalAlignment="Middle"/>
-					<textFieldExpression><![CDATA[($P{END_BALANCE}!=null) ? "(" + $P{NUMBERFORMAT}.format($P{END_BALANCE}).toString() + ")" : new String("")]]></textFieldExpression>
-				</textField>
-				<staticText>
-					<reportElement key="staticText-25" x="70" y="19" width="310" height="14" uuid="c947f4cd-8ddc-4877-88d0-5df9f13690ab"/>
+					<expression><![CDATA[($P{END_BALANCE}!=null) ? "(" + $P{NUMBERFORMAT}.format($P{END_BALANCE}).toString() + ")" : new String("")]]></expression>
+				</element>
+				<element kind="staticText" uuid="c947f4cd-8ddc-4877-88d0-5df9f13690ab" key="staticText-25" x="70" y="19" width="310" height="14" vTextAlign="Middle">
 					<box leftPadding="5">
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement verticalAlignment="Middle"/>
 					<text><![CDATA[Balance per Bank Statement]]></text>
-				</staticText>
+				</element>
 			</band>
 		</groupFooter>
 	</group>
 	<group name="OutstandingPayment">
-		<groupExpression><![CDATA[]]></groupExpression>
+		<expression><![CDATA[]]></expression>
 		<groupHeader>
 			<band height="20" splitType="Stretch">
 				<printWhenExpression><![CDATA[$P{SHOW_BAND_PAYMENT}]]></printWhenExpression>
-				<subreport isUsingCache="true">
-					<reportElement key="subreport-1" mode="Transparent" x="1" y="15" width="494" height="5" isRemoveLineWhenBlank="true" uuid="a36cebad-9476-4752-ad81-31a21d0b935b">
-						<printWhenExpression><![CDATA[new Boolean($P{REPORT_TYPE}.equalsIgnoreCase("DETAIL"))]]></printWhenExpression>
-					</reportElement>
-					<subreportParameter name="RECONCILIATION_ID">
-						<subreportParameterExpression><![CDATA[$P{RECONCILIATION_ID}]]></subreportParameterExpression>
-					</subreportParameter>
-					<subreportParameter name="NUMBERFORMAT">
-						<subreportParameterExpression><![CDATA[$P{NUMBERFORMAT}]]></subreportParameterExpression>
-					</subreportParameter>
+				<element kind="subreport" uuid="a36cebad-9476-4752-ad81-31a21d0b935b" key="subreport-1" x="1" y="15" width="494" height="5" mode="Transparent" removeLineWhenBlank="true" usingCache="true">
+					<printWhenExpression><![CDATA[new Boolean($P{REPORT_TYPE}.equalsIgnoreCase("DETAIL"))]]></printWhenExpression>
+					<parameter name="RECONCILIATION_ID">
+						<expression><![CDATA[$P{RECONCILIATION_ID}]]></expression>
+					</parameter>
+					<parameter name="NUMBERFORMAT">
+						<expression><![CDATA[$P{NUMBERFORMAT}]]></expression>
+					</parameter>
 					<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
-					<subreportExpression><![CDATA[$P{SUBREPORT_OUTPAYMENT}]]></subreportExpression>
-				</subreport>
-				<staticText>
-					<reportElement key="staticText-11" x="0" y="0" width="244" height="14" isRemoveLineWhenBlank="true" uuid="0b5e5060-e767-45ee-9a73-62e1fe888c76"/>
+					<expression><![CDATA[$P{SUBREPORT_OUTPAYMENT}]]></expression>
+				</element>
+				<element kind="staticText" uuid="0b5e5060-e767-45ee-9a73-62e1fe888c76" key="staticText-11" x="0" y="0" width="244" height="14" removeLineWhenBlank="true" bold="true">
 					<box leftPadding="5">
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement>
-						<font isBold="true"/>
-					</textElement>
 					<text><![CDATA[Plus Outstanding Payments]]></text>
-				</staticText>
-				<line>
-					<reportElement key="line-1" x="0" y="13" width="495" height="1" isRemoveLineWhenBlank="true" forecolor="#E4DFDF" uuid="9a6fc40b-e9c8-4122-8aff-909ea440abd9"/>
-					<graphicElement>
-						<pen lineWidth="0.5" lineStyle="Solid"/>
-					</graphicElement>
-				</line>
-				<textField isBlankWhenNull="false">
-					<reportElement key="textField-12" x="380" y="0" width="115" height="15" isRemoveLineWhenBlank="true" uuid="0e7a51ba-c00a-4baf-a6fa-e506064ab764">
-						<printWhenExpression><![CDATA[new Boolean($P{REPORT_TYPE}.equalsIgnoreCase("SUMMARY"))]]></printWhenExpression>
-					</reportElement>
+				</element>
+				<element kind="line" uuid="9a6fc40b-e9c8-4122-8aff-909ea440abd9" key="line-1" x="0" y="13" width="495" height="1" forecolor="#E4DFDF" removeLineWhenBlank="true">
+					<pen lineWidth="0.5" lineStyle="Solid"/>
+				</element>
+				<element kind="textField" uuid="0e7a51ba-c00a-4baf-a6fa-e506064ab764" key="textField-12" x="380" y="0" width="115" height="15" removeLineWhenBlank="true" blankWhenNull="false" hTextAlign="Right" vTextAlign="Middle">
+					<printWhenExpression><![CDATA[new Boolean($P{REPORT_TYPE}.equalsIgnoreCase("SUMMARY"))]]></printWhenExpression>
 					<box rightPadding="5">
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Right" verticalAlignment="Middle"/>
-					<textFieldExpression><![CDATA[($P{AMT_OUT_PAYMENT}!=null) ? $P{NUMBERFORMAT}.format($P{AMT_OUT_PAYMENT}).toString() : new String("")]]></textFieldExpression>
-				</textField>
+					<expression><![CDATA[($P{AMT_OUT_PAYMENT}!=null) ? $P{NUMBERFORMAT}.format($P{AMT_OUT_PAYMENT}).toString() : new String("")]]></expression>
+				</element>
 			</band>
 		</groupHeader>
 		<groupFooter>
@@ -216,55 +177,43 @@
 		</groupFooter>
 	</group>
 	<group name="OutstandingDeposits">
-		<groupExpression><![CDATA[]]></groupExpression>
+		<expression><![CDATA[]]></expression>
 		<groupHeader>
 			<band height="20" splitType="Stretch">
 				<printWhenExpression><![CDATA[$P{SHOW_BAND_DEPOSIT}]]></printWhenExpression>
-				<subreport isUsingCache="true">
-					<reportElement key="subreport-2" x="1" y="15" width="494" height="5" isRemoveLineWhenBlank="true" uuid="9dba37c9-3624-40e9-853b-a4a36f35f563">
-						<printWhenExpression><![CDATA[new Boolean($P{REPORT_TYPE}.equalsIgnoreCase("DETAIL"))]]></printWhenExpression>
-					</reportElement>
-					<subreportParameter name="RECONCILIATION_ID">
-						<subreportParameterExpression><![CDATA[$P{RECONCILIATION_ID}]]></subreportParameterExpression>
-					</subreportParameter>
-					<subreportParameter name="NUMBERFORMAT">
-						<subreportParameterExpression><![CDATA[$P{NUMBERFORMAT}]]></subreportParameterExpression>
-					</subreportParameter>
+				<element kind="subreport" uuid="9dba37c9-3624-40e9-853b-a4a36f35f563" key="subreport-2" x="1" y="15" width="494" height="5" removeLineWhenBlank="true" usingCache="true">
+					<printWhenExpression><![CDATA[new Boolean($P{REPORT_TYPE}.equalsIgnoreCase("DETAIL"))]]></printWhenExpression>
+					<parameter name="RECONCILIATION_ID">
+						<expression><![CDATA[$P{RECONCILIATION_ID}]]></expression>
+					</parameter>
+					<parameter name="NUMBERFORMAT">
+						<expression><![CDATA[$P{NUMBERFORMAT}]]></expression>
+					</parameter>
 					<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
-					<subreportExpression><![CDATA[$P{SUBREPORT_OUTDEPOSIT}]]></subreportExpression>
-				</subreport>
-				<staticText>
-					<reportElement key="staticText-12" x="0" y="0" width="244" height="14" isRemoveLineWhenBlank="true" uuid="d3314afd-5f53-409e-bce5-13b6a2f86b68"/>
+					<expression><![CDATA[$P{SUBREPORT_OUTDEPOSIT}]]></expression>
+				</element>
+				<element kind="staticText" uuid="d3314afd-5f53-409e-bce5-13b6a2f86b68" key="staticText-12" x="0" y="0" width="244" height="14" removeLineWhenBlank="true" bold="true">
 					<box leftPadding="5">
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement>
-						<font isBold="true"/>
-					</textElement>
 					<text><![CDATA[Less Outstanding Deposits]]></text>
-				</staticText>
-				<line>
-					<reportElement key="line-2" x="0" y="13" width="495" height="1" isRemoveLineWhenBlank="true" forecolor="#E4DFDF" uuid="664c30d7-8479-4cbd-9697-ac3baa7fe10f"/>
-					<graphicElement>
-						<pen lineWidth="0.5" lineStyle="Solid"/>
-					</graphicElement>
-				</line>
-				<textField isBlankWhenNull="false">
-					<reportElement key="textField-13" x="380" y="0" width="115" height="15" isRemoveLineWhenBlank="true" uuid="e63299d1-73b3-493e-a4c7-bb6b9fac4db4">
-						<printWhenExpression><![CDATA[new Boolean($P{REPORT_TYPE}.equalsIgnoreCase("SUMMARY"))]]></printWhenExpression>
-					</reportElement>
+				</element>
+				<element kind="line" uuid="664c30d7-8479-4cbd-9697-ac3baa7fe10f" key="line-2" x="0" y="13" width="495" height="1" forecolor="#E4DFDF" removeLineWhenBlank="true">
+					<pen lineWidth="0.5" lineStyle="Solid"/>
+				</element>
+				<element kind="textField" uuid="e63299d1-73b3-493e-a4c7-bb6b9fac4db4" key="textField-13" x="380" y="0" width="115" height="15" removeLineWhenBlank="true" blankWhenNull="false" hTextAlign="Right" vTextAlign="Middle">
+					<printWhenExpression><![CDATA[new Boolean($P{REPORT_TYPE}.equalsIgnoreCase("SUMMARY"))]]></printWhenExpression>
 					<box rightPadding="5">
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Right" verticalAlignment="Middle"/>
-					<textFieldExpression><![CDATA[($P{AMT_OUT_DEPOSIT}!=null) ? $P{NUMBERFORMAT}.format($P{AMT_OUT_DEPOSIT}).toString() : new String("")]]></textFieldExpression>
-				</textField>
+					<expression><![CDATA[($P{AMT_OUT_DEPOSIT}!=null) ? $P{NUMBERFORMAT}.format($P{AMT_OUT_DEPOSIT}).toString() : new String("")]]></expression>
+				</element>
 			</band>
 		</groupHeader>
 		<groupFooter>
@@ -272,267 +221,180 @@
 		</groupFooter>
 	</group>
 	<group name="UnreconciledBankStmt">
-		<groupExpression><![CDATA[]]></groupExpression>
+		<expression><![CDATA[]]></expression>
 		<groupHeader>
 			<band height="20" splitType="Stretch">
 				<printWhenExpression><![CDATA[$P{SHOW_BAND_BSLINE}]]></printWhenExpression>
-				<staticText>
-					<reportElement key="staticText-16" x="0" y="0" width="244" height="14" isRemoveLineWhenBlank="true" uuid="0833c76d-7ec5-41e1-bba1-b8ce28dd3375"/>
+				<element kind="staticText" uuid="0833c76d-7ec5-41e1-bba1-b8ce28dd3375" key="staticText-16" x="0" y="0" width="244" height="14" removeLineWhenBlank="true" bold="true">
 					<box leftPadding="5">
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement>
-						<font isBold="true"/>
-					</textElement>
 					<text><![CDATA[Plus Un-reconciled Bank Statement Lines]]></text>
-				</staticText>
-				<subreport isUsingCache="true">
-					<reportElement key="subreport-3" x="1" y="15" width="494" height="5" isRemoveLineWhenBlank="true" uuid="7b4b599a-f070-49ea-8f56-53d99829d71f">
-						<printWhenExpression><![CDATA[new Boolean($P{REPORT_TYPE}.equalsIgnoreCase("DETAIL"))]]></printWhenExpression>
-					</reportElement>
-					<subreportParameter name="RECONCILIATION_ID">
-						<subreportParameterExpression><![CDATA[$P{RECONCILIATION_ID}]]></subreportParameterExpression>
-					</subreportParameter>
-					<subreportParameter name="NUMBERFORMAT">
-						<subreportParameterExpression><![CDATA[$P{NUMBERFORMAT}]]></subreportParameterExpression>
-					</subreportParameter>
+				</element>
+				<element kind="subreport" uuid="7b4b599a-f070-49ea-8f56-53d99829d71f" key="subreport-3" x="1" y="15" width="494" height="5" removeLineWhenBlank="true" usingCache="true">
+					<printWhenExpression><![CDATA[new Boolean($P{REPORT_TYPE}.equalsIgnoreCase("DETAIL"))]]></printWhenExpression>
+					<parameter name="RECONCILIATION_ID">
+						<expression><![CDATA[$P{RECONCILIATION_ID}]]></expression>
+					</parameter>
+					<parameter name="NUMBERFORMAT">
+						<expression><![CDATA[$P{NUMBERFORMAT}]]></expression>
+					</parameter>
 					<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
-					<subreportExpression><![CDATA[$P{SUBREPORT_UNRECBS}]]></subreportExpression>
-				</subreport>
-				<line>
-					<reportElement key="line-3" x="0" y="13" width="495" height="1" forecolor="#E4DFDF" uuid="d3d4172d-df6f-4db8-9c53-17ea62397922"/>
-					<graphicElement>
-						<pen lineWidth="0.5" lineStyle="Solid"/>
-					</graphicElement>
-				</line>
-				<line>
-					<reportElement key="line-4" x="0" y="13" width="495" height="1" isRemoveLineWhenBlank="true" forecolor="#E4DFDF" uuid="3a93a5da-d574-44d2-b131-e6ab82ebc9fb"/>
-					<graphicElement>
-						<pen lineWidth="0.5" lineStyle="Solid"/>
-					</graphicElement>
-				</line>
-				<textField isBlankWhenNull="false">
-					<reportElement key="textField-14" x="380" y="0" width="115" height="15" isRemoveLineWhenBlank="true" uuid="8b13e43c-7a3c-44b7-866a-03eac41ecfa5">
-						<printWhenExpression><![CDATA[new Boolean($P{REPORT_TYPE}.equalsIgnoreCase("SUMMARY"))]]></printWhenExpression>
-					</reportElement>
+					<expression><![CDATA[$P{SUBREPORT_UNRECBS}]]></expression>
+				</element>
+				<element kind="line" uuid="d3d4172d-df6f-4db8-9c53-17ea62397922" key="line-3" x="0" y="13" width="495" height="1" forecolor="#E4DFDF">
+					<pen lineWidth="0.5" lineStyle="Solid"/>
+				</element>
+				<element kind="line" uuid="3a93a5da-d574-44d2-b131-e6ab82ebc9fb" key="line-4" x="0" y="13" width="495" height="1" forecolor="#E4DFDF" removeLineWhenBlank="true">
+					<pen lineWidth="0.5" lineStyle="Solid"/>
+				</element>
+				<element kind="textField" uuid="8b13e43c-7a3c-44b7-866a-03eac41ecfa5" key="textField-14" x="380" y="0" width="115" height="15" removeLineWhenBlank="true" blankWhenNull="false" hTextAlign="Right" vTextAlign="Middle">
+					<printWhenExpression><![CDATA[new Boolean($P{REPORT_TYPE}.equalsIgnoreCase("SUMMARY"))]]></printWhenExpression>
 					<box rightPadding="5">
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Right" verticalAlignment="Middle"/>
-					<textFieldExpression><![CDATA[($P{AMT_UNREC_BSLINE}!=null) ? $P{NUMBERFORMAT}.format($P{AMT_UNREC_BSLINE}).toString() : new String("")]]></textFieldExpression>
-				</textField>
+					<expression><![CDATA[($P{AMT_UNREC_BSLINE}!=null) ? $P{NUMBERFORMAT}.format($P{AMT_UNREC_BSLINE}).toString() : new String("")]]></expression>
+				</element>
 			</band>
 		</groupHeader>
 		<groupFooter>
 			<band splitType="Stretch"/>
 		</groupFooter>
 	</group>
-	<background>
-		<band splitType="Stretch"/>
-	</background>
-	<title>
-		<band height="25" splitType="Stretch">
-			<staticText>
-				<reportElement key="staticText-26" x="0" y="0" width="495" height="25" uuid="6c3c0ed7-5ada-4eb2-9a35-f3c82eef720b">
-					<printWhenExpression><![CDATA[new Boolean($P{REPORT_TYPE}.equalsIgnoreCase("DETAIL"))]]></printWhenExpression>
-				</reportElement>
-				<box>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="18" isBold="true" pdfFontName="Helvetica-Bold"/>
-				</textElement>
-				<text><![CDATA[Reconciliation Report]]></text>
-			</staticText>
-			<staticText>
-				<reportElement key="staticText-27" x="0" y="0" width="495" height="25" uuid="22fac109-dca3-4630-811f-d1f8199fd514">
-					<printWhenExpression><![CDATA[new Boolean($P{REPORT_TYPE}.equalsIgnoreCase("SUMMARY"))]]></printWhenExpression>
-				</reportElement>
-				<box>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font size="18" isBold="true" pdfFontName="Helvetica-Bold"/>
-				</textElement>
-				<text><![CDATA[Reconciliation Report Summary]]></text>
-			</staticText>
-		</band>
+	<background splitType="Stretch"/>
+	<title height="25" splitType="Stretch">
+		<element kind="staticText" uuid="6c3c0ed7-5ada-4eb2-9a35-f3c82eef720b" key="staticText-26" x="0" y="0" width="495" height="25" fontSize="18.0" pdfFontName="Helvetica-Bold" bold="true" hTextAlign="Center" vTextAlign="Middle">
+			<printWhenExpression><![CDATA[new Boolean($P{REPORT_TYPE}.equalsIgnoreCase("DETAIL"))]]></printWhenExpression>
+			<box>
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<text><![CDATA[Reconciliation Report]]></text>
+		</element>
+		<element kind="staticText" uuid="22fac109-dca3-4630-811f-d1f8199fd514" key="staticText-27" x="0" y="0" width="495" height="25" fontSize="18.0" pdfFontName="Helvetica-Bold" bold="true" hTextAlign="Center" vTextAlign="Middle">
+			<printWhenExpression><![CDATA[new Boolean($P{REPORT_TYPE}.equalsIgnoreCase("SUMMARY"))]]></printWhenExpression>
+			<box>
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<text><![CDATA[Reconciliation Report Summary]]></text>
+		</element>
 	</title>
-	<pageHeader>
-		<band height="36" splitType="Stretch">
-			<textField isBlankWhenNull="false">
-				<reportElement key="textField" x="50" y="0" width="445" height="18" uuid="4adac3c2-d1f5-437c-8612-894c8e9ee6e5"/>
-				<box>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement>
-					<font size="12"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$P{DATEFORMAT}.format($P{DATE})]]></textFieldExpression>
-			</textField>
-			<textField isBlankWhenNull="false">
-				<reportElement key="textField-11" x="50" y="18" width="445" height="18" uuid="d7dd3a80-36b8-4eaa-b572-b40dc48b7e43"/>
-				<box>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement>
-					<font size="12"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$P{FINACCOUNT_INFO}]]></textFieldExpression>
-			</textField>
-			<staticText>
-				<reportElement x="0" y="0" width="50" height="18" uuid="0c8c978a-ad85-444d-9fec-dd7909a55e5f"/>
-				<textElement>
-					<font size="12"/>
-				</textElement>
-				<text><![CDATA[per]]></text>
-			</staticText>
-			<staticText>
-				<reportElement x="0" y="18" width="50" height="18" uuid="137ddc7b-527b-4f23-8ee9-a6189e5185a2"/>
-				<textElement>
-					<font size="12"/>
-				</textElement>
-				<text><![CDATA[for]]></text>
-			</staticText>
-		</band>
+	<pageHeader height="36" splitType="Stretch">
+		<element kind="textField" uuid="4adac3c2-d1f5-437c-8612-894c8e9ee6e5" key="textField" x="50" y="0" width="445" height="18" fontSize="12.0" blankWhenNull="false">
+			<box>
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<expression><![CDATA[$P{DATEFORMAT}.format($P{DATE})]]></expression>
+		</element>
+		<element kind="textField" uuid="d7dd3a80-36b8-4eaa-b572-b40dc48b7e43" key="textField-11" x="50" y="18" width="445" height="18" fontSize="12.0" blankWhenNull="false">
+			<box>
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<expression><![CDATA[$P{FINACCOUNT_INFO}]]></expression>
+		</element>
+		<element kind="staticText" uuid="0c8c978a-ad85-444d-9fec-dd7909a55e5f" x="0" y="0" width="50" height="18" fontSize="12.0"
+			><text><![CDATA[per]]></text>
+		</element>
+		<element kind="staticText" uuid="137ddc7b-527b-4f23-8ee9-a6189e5185a2" x="0" y="18" width="50" height="18" fontSize="12.0"
+			><text><![CDATA[for]]></text>
+		</element>
 	</pageHeader>
-	<columnHeader>
-		<band height="18" splitType="Stretch">
-			<staticText>
-				<reportElement key="staticText-19" style="DarkGray" x="0" y="0" width="70" height="18" uuid="54c6e368-4ea7-4ce3-a1b2-757cb9c9ed90"/>
-				<box leftPadding="5">
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement>
-					<font size="12"/>
-				</textElement>
-				<text><![CDATA[Date]]></text>
-			</staticText>
-			<staticText>
-				<reportElement key="staticText-20" style="DarkGray" x="70" y="0" width="188" height="18" uuid="d2840ae6-4063-456d-b382-400e80153de8"/>
-				<box leftPadding="5">
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement>
-					<font size="12"/>
-				</textElement>
-				<text><![CDATA[Business Partner]]></text>
-			</staticText>
-			<staticText>
-				<reportElement key="staticText-21" style="DarkGray" x="258" y="0" width="122" height="18" uuid="f05dabc0-7803-4c62-aad5-f14806af8731"/>
-				<box leftPadding="5">
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement>
-					<font size="12"/>
-				</textElement>
-				<text><![CDATA[Reference]]></text>
-			</staticText>
-			<staticText>
-				<reportElement key="staticText-22" style="DarkGray" x="380" y="0" width="115" height="18" uuid="807da193-bf78-4771-8151-e3b4dfa2bb90"/>
-				<box leftPadding="5" rightPadding="5">
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Right">
-					<font size="12"/>
-				</textElement>
-				<text><![CDATA[Amount]]></text>
-			</staticText>
-		</band>
+	<columnHeader height="18" splitType="Stretch">
+		<element kind="staticText" uuid="54c6e368-4ea7-4ce3-a1b2-757cb9c9ed90" key="staticText-19" x="0" y="0" width="70" height="18" fontSize="12.0" style="DarkGray">
+			<box leftPadding="5" style="DarkGray">
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<text><![CDATA[Date]]></text>
+		</element>
+		<element kind="staticText" uuid="d2840ae6-4063-456d-b382-400e80153de8" key="staticText-20" x="70" y="0" width="188" height="18" fontSize="12.0" style="DarkGray">
+			<box leftPadding="5" style="DarkGray">
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<text><![CDATA[Business Partner]]></text>
+		</element>
+		<element kind="staticText" uuid="f05dabc0-7803-4c62-aad5-f14806af8731" key="staticText-21" x="258" y="0" width="122" height="18" fontSize="12.0" style="DarkGray">
+			<box leftPadding="5" style="DarkGray">
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<text><![CDATA[Reference]]></text>
+		</element>
+		<element kind="staticText" uuid="807da193-bf78-4771-8151-e3b4dfa2bb90" key="staticText-22" x="380" y="0" width="115" height="18" fontSize="12.0" hTextAlign="Right" style="DarkGray">
+			<box leftPadding="5" rightPadding="5" style="DarkGray">
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<text><![CDATA[Amount]]></text>
+		</element>
 	</columnHeader>
 	<detail>
 		<band splitType="Stretch"/>
 	</detail>
-	<columnFooter>
-		<band splitType="Stretch"/>
-	</columnFooter>
-	<pageFooter>
-		<band height="20" splitType="Stretch">
-			<staticText>
-				<reportElement key="staticText-18" x="177" y="5" width="64" height="10" uuid="20547722-54b6-48b2-942c-b48f3ba3b0fa"/>
-				<box>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Right" verticalAlignment="Middle">
-					<font size="8"/>
-				</textElement>
-				<text><![CDATA[Printed on ]]></text>
-			</staticText>
-			<textField isBlankWhenNull="false">
-				<reportElement key="textField-1" x="245" y="5" width="69" height="10" uuid="1de32c9b-3444-4247-921a-4c1cb89b3dd1"/>
-				<box>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement verticalAlignment="Middle">
-					<font size="8"/>
-				</textElement>
-				<textFieldExpression><![CDATA[new Date()]]></textFieldExpression>
-			</textField>
-			<textField isBlankWhenNull="false">
-				<reportElement key="textField-2" x="325" y="5" width="141" height="10" uuid="283754eb-9c0f-4ac1-9c93-86d8ca148e1a"/>
-				<box rightPadding="2">
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Right" verticalAlignment="Middle">
-					<font size="8"/>
-				</textElement>
-				<textFieldExpression><![CDATA[" Page " + $V{PAGE_NUMBER} + " of "]]></textFieldExpression>
-			</textField>
-			<textField evaluationTime="Report" isBlankWhenNull="false">
-				<reportElement key="textField-15" x="467" y="5" width="28" height="10" uuid="df6a7d65-428f-46a2-9fd4-09384a521eb0"/>
-				<box leftPadding="2">
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font size="8"/>
-				</textElement>
-				<textFieldExpression><![CDATA["" + $V{PAGE_NUMBER}]]></textFieldExpression>
-			</textField>
-		</band>
+	<columnFooter splitType="Stretch"/>
+	<pageFooter height="20" splitType="Stretch">
+		<element kind="staticText" uuid="20547722-54b6-48b2-942c-b48f3ba3b0fa" key="staticText-18" x="177" y="5" width="64" height="10" fontSize="8.0" hTextAlign="Right" vTextAlign="Middle">
+			<box>
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<text><![CDATA[Printed on ]]></text>
+		</element>
+		<element kind="textField" uuid="1de32c9b-3444-4247-921a-4c1cb89b3dd1" key="textField-1" x="245" y="5" width="69" height="10" fontSize="8.0" blankWhenNull="false" vTextAlign="Middle">
+			<box>
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<expression><![CDATA[new Date()]]></expression>
+		</element>
+		<element kind="textField" uuid="283754eb-9c0f-4ac1-9c93-86d8ca148e1a" key="textField-2" x="325" y="5" width="141" height="10" fontSize="8.0" blankWhenNull="false" hTextAlign="Right" vTextAlign="Middle">
+			<box rightPadding="2">
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<expression><![CDATA[" Page " + $V{PAGE_NUMBER} + " of "]]></expression>
+		</element>
+		<element kind="textField" uuid="df6a7d65-428f-46a2-9fd4-09384a521eb0" key="textField-15" x="467" y="5" width="28" height="10" fontSize="8.0" evaluationTime="Report" blankWhenNull="false" hTextAlign="Left" vTextAlign="Middle">
+			<box leftPadding="2">
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<expression><![CDATA["" + $V{PAGE_NUMBER}]]></expression>
+		</element>
 	</pageFooter>
-	<summary>
-		<band splitType="Stretch"/>
-	</summary>
+	<summary splitType="Stretch"/>
 </jasperReport>
