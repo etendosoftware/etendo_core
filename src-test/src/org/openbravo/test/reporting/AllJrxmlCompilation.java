@@ -109,7 +109,7 @@ public class AllJrxmlCompilation extends WeldBaseTest {
     }
   }
 
-  private static Stream<Path> parameters() throws IOException {
+  static Stream<Path> parameters() throws IOException {
     final List<Path> allJasperFiles = new ArrayList<>();
     allJasperFiles.addAll(getJrxmlTemplates("src"));
     allJasperFiles.addAll(getJrxmlTemplates("modules_core"));
@@ -117,7 +117,7 @@ public class AllJrxmlCompilation extends WeldBaseTest {
     return allJasperFiles.stream();
   }
 
-  private static Collection<Path> getJrxmlTemplates(String dir) throws IOException {
+  static Collection<Path> getJrxmlTemplates(String dir) throws IOException {
     final Collection<Path> allJasperFiles = new ArrayList<>();
 
     final PathMatcher matcher = FileSystems.getDefault().getPathMatcher("regex:.*\\.jrxml");
