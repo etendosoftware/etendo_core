@@ -106,48 +106,48 @@
 					<text><![CDATA[Invoice No.]]></text>
 					<box leftPadding="5" rightPadding="5" style="Detail_Header">
 						<topPen lineWidth="1.0" lineColor="#959595"/>
-						<leftPen lineColor="#959595"/>
-						<rightPen lineColor="#959595"/>
+						<leftPen lineWidth="1.0" lineColor="#959595"/>
+						<rightPen lineWidth="1.0" lineColor="#959595"/>
 					</box>
 				</element>
 				<element kind="staticText" uuid="fcecd6a5-cf2f-4de3-8242-bc48de2a1f13" stretchType="ContainerHeight" x="295" y="27" width="125" height="15" forecolor="#010101" backcolor="#CBCBCB" fontSize="6.0" style="Detail_Header">
 					<text><![CDATA[Description]]></text>
 					<box leftPadding="5" rightPadding="5" style="Detail_Header">
 						<topPen lineWidth="1.0" lineColor="#959595"/>
-						<leftPen lineColor="#959595"/>
-						<rightPen lineColor="#959595"/>
+						<leftPen lineWidth="1.0" lineColor="#959595"/>
+						<rightPen lineWidth="1.0" lineColor="#959595"/>
 					</box>
 				</element>
 				<element kind="staticText" uuid="079a1cb0-27c4-4e12-b0ea-d4793da0e01e" stretchType="ContainerHeight" x="10" y="27" width="55" height="15" forecolor="#010101" backcolor="#CBCBCB" fontSize="6.0" style="Detail_Header">
 					<text><![CDATA[Invoiced]]></text>
 					<box leftPadding="5" rightPadding="5" style="Detail_Header">
 						<topPen lineWidth="1.0" lineColor="#959595"/>
-						<leftPen lineColor="#959595"/>
-						<rightPen lineColor="#959595"/>
+						<leftPen lineWidth="1.0" lineColor="#959595"/>
+						<rightPen lineWidth="1.0" lineColor="#959595"/>
 					</box>
 				</element>
 				<element kind="staticText" uuid="9224c2a2-894f-4643-abfd-2e82ed606aff" stretchType="ContainerHeight" x="140" y="27" width="155" height="15" forecolor="#010101" backcolor="#CBCBCB" fontSize="6.0" style="Detail_Header">
 					<text><![CDATA[Business Partner]]></text>
 					<box leftPadding="5" rightPadding="5" style="Detail_Header">
 						<topPen lineWidth="1.0" lineColor="#959595"/>
-						<leftPen lineColor="#959595"/>
-						<rightPen lineColor="#959595"/>
+						<leftPen lineWidth="1.0" lineColor="#959595"/>
+						<rightPen lineWidth="1.0" lineColor="#959595"/>
 					</box>
 				</element>
 				<element kind="staticText" uuid="21e5fe74-135b-42f1-aa1f-357b517ac1f5" stretchType="ContainerHeight" x="420" y="27" width="75" height="15" forecolor="#010101" backcolor="#CBCBCB" fontSize="6.0" style="Detail_Header">
 					<text><![CDATA[Orig. Amount]]></text>
 					<box leftPadding="5" rightPadding="5" style="Detail_Header">
 						<topPen lineWidth="1.0" lineColor="#959595"/>
-						<leftPen lineColor="#959595"/>
-						<rightPen lineColor="#959595"/>
+						<leftPen lineWidth="1.0" lineColor="#959595"/>
+						<rightPen lineWidth="1.0" lineColor="#959595"/>
 					</box>
 				</element>
 				<element kind="staticText" uuid="3217f2fe-f7f5-414a-a246-78af5b466dcf" stretchType="ContainerHeight" x="495" y="27" width="59" height="15" forecolor="#010101" backcolor="#CBCBCB" fontSize="6.0" style="Detail_Header">
 					<text><![CDATA[Amount]]></text>
 					<box leftPadding="5" rightPadding="5" style="Detail_Header">
 						<topPen lineWidth="1.0" lineColor="#959595"/>
-						<leftPen lineColor="#959595"/>
-						<rightPen lineColor="#959595"/>
+						<leftPen lineWidth="1.0" lineColor="#959595"/>
+						<rightPen lineWidth="1.0" lineColor="#959595"/>
 					</box>
 				</element>
 				<element kind="line" uuid="d8999859-a650-47aa-9ee1-ad751141d410" stretchType="ContainerHeight" x="0" y="0" width="1" height="42">
@@ -193,8 +193,8 @@
 					<text><![CDATA[Date Planned]]></text>
 					<box leftPadding="5" rightPadding="5" style="Detail_Header">
 						<topPen lineWidth="1.0" lineColor="#959595"/>
-						<leftPen lineColor="#959595"/>
-						<rightPen lineColor="#959595"/>
+						<leftPen lineWidth="1.0" lineColor="#959595"/>
+						<rightPen lineWidth="1.0" lineColor="#959595"/>
 					</box>
 				</element>
 				<element kind="line" uuid="2143b7d1-e5c4-4596-851c-3314c9b3da9d" stretchType="ContainerHeight" x="0" y="0" width="1" height="15">

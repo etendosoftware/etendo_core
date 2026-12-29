@@ -1,49 +1,44 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- Created with Jaspersoft Studio version 6.0.0.final using JasperReports Library version 6.0.0  -->
-<!-- 2016-07-13T22:59:47 -->
-<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="ReportOrderNotShipped" pageWidth="842" pageHeight="595" columnWidth="782" leftMargin="30" rightMargin="30" topMargin="20" bottomMargin="20" uuid="b2108c38-f573-4cc5-8aee-4725a42348b0">
+<jasperReport name="ReportOrderNotShipped" dpi="72" pageWidth="842" pageHeight="595" columnWidth="782" leftMargin="30" rightMargin="30" topMargin="20" bottomMargin="20" uuid="b2108c38-f573-4cc5-8aee-4725a42348b0">
 	<property name="net.sf.jasperreports.awt.ignore.missing.font" value="true"/>
 	<property name="ireport.scriptlethandling" value="0"/>
 	<property name="ireport.encoding" value="UTF-8"/>
 	<property name="ireport.zoom" value="1.0"/>
 	<property name="ireport.x" value="0"/>
 	<property name="ireport.y" value="0"/>
-	<import value="net.sf.jasperreports.engine.*"/>
-	<import value="java.util.*"/>
-	<import value="net.sf.jasperreports.engine.data.*"/>
-	<style name="default" vAlign="Middle" fontName="Bitstream Vera Sans" fontSize="10"/>
-	<style name="Report_Title" fontName="Bitstream Vera Sans" fontSize="18">
+	<import>net.sf.jasperreports.engine.*</import>
+	<import>java.util.*</import>
+	<import>net.sf.jasperreports.engine.data.*</import>
+	<style name="default" vTextAlign="Middle" vImageAlign="Middle" fontName="Bitstream Vera Sans" fontSize="10.0"/>
+	<style name="Report_Title" fontName="Bitstream Vera Sans" fontSize="18.0">
 		<box leftPadding="5"/>
 	</style>
-	<style name="Report_Subtitle" forecolor="#555555" fontName="Bitstream Vera Sans" fontSize="14">
+	<style name="Report_Subtitle" forecolor="#555555" fontName="Bitstream Vera Sans" fontSize="14.0">
 		<box leftPadding="5"/>
 	</style>
-	<style name="Total_Field" mode="Opaque" forecolor="#000000" backcolor="#CCCCCC" vAlign="Middle">
+	<style name="Total_Field" mode="Opaque" forecolor="#000000" backcolor="#CCCCCC" vTextAlign="Middle" vImageAlign="Middle">
 		<box leftPadding="5"/>
 	</style>
-	<style name="Detail_Header" mode="Opaque" forecolor="#FFFFFF" backcolor="#555555" vAlign="Middle">
+	<style name="Detail_Header" mode="Opaque" forecolor="#FFFFFF" backcolor="#555555" vTextAlign="Middle" vImageAlign="Middle">
 		<box leftPadding="5">
 			<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#FFFFFF"/>
 			<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#FFFFFF"/>
 		</box>
 	</style>
-	<style name="GroupHeader_DarkGray" mode="Opaque" forecolor="#FFFFFF" backcolor="#555555" vAlign="Middle" fontName="Bitstream Vera Sans" fontSize="14">
+	<style name="GroupHeader_DarkGray" mode="Opaque" forecolor="#FFFFFF" backcolor="#555555" vTextAlign="Middle" vImageAlign="Middle" fontName="Bitstream Vera Sans" fontSize="14.0">
 		<box leftPadding="5"/>
 	</style>
 	<style name="GroupHeader_Gray" mode="Opaque" backcolor="#999999"/>
 	<style name="Detail_Task">
-		<conditionalStyle>
+		<conditionalStyle mode="Opaque" backcolor="#CCCCCC">
 			<conditionExpression><![CDATA[new Boolean($V{REPORT_COUNT}.intValue()%2==1)]]></conditionExpression>
-			<style mode="Opaque" backcolor="#CCCCCC"/>
 		</conditionalStyle>
 	</style>
 	<style name="Total_Gray" mode="Opaque" forecolor="#000000" backcolor="#CCCCCC"/>
-	<parameter name="REPORT_TITLE" class="java.lang.String" isForPrompting="false"/>
-	<parameter name="REPORT_SUBTITLE" class="java.lang.String" isForPrompting="false"/>
-	<parameter name="NUMBERFORMAT" class="java.text.DecimalFormat" isForPrompting="false"/>
-	<parameter name="showInAUM" class="java.lang.Boolean" isForPrompting="false"/>
-	<queryString language="SQL">
-		<![CDATA[SELECT ORG.NAME AS ORGNAME, BP.NAME AS BPNAME,
+	<parameter name="REPORT_TITLE" forPrompting="false" class="java.lang.String"/>
+	<parameter name="REPORT_SUBTITLE" forPrompting="false" class="java.lang.String"/>
+	<parameter name="NUMBERFORMAT" forPrompting="false" class="java.text.DecimalFormat"/>
+	<parameter name="showInAUM" forPrompting="false" class="java.lang.Boolean"/>
+	<query language="SQL"><![CDATA[SELECT ORG.NAME AS ORGNAME, BP.NAME AS BPNAME,
 O.DOCUMENTNO, O.POREFERENCE, TO_DATE(O.DATEORDERED) AS DATEORDERED, TO_DATE(O.DATEPROMISED) AS DATEPROMISED,
 REFLISTV.NAME AS DELIVERYRULE, COALESCE(DLOC.NAME, BPADD.NAME) AS DELIVERYLOCATION,
 PR.NAME || ' ' || COALESCE(TO_CHAR(ASI.DESCRIPTION), '') AS PRODNAME, OL.M_ATTRIBUTESETINSTANCE_ID,
@@ -88,8 +83,7 @@ AND REFLISTV.AD_LANGUAGE = 'en_US'
 GROUP BY ORG.NAME, BP.NAME, O.DOCUMENTNO, O.POREFERENCE, O.DATEORDERED, O.DATEPROMISED,
 REFLISTV.NAME, DLOC.NAME, BPADD.NAME, PR.NAME, ASI.DESCRIPTION, OL.M_ATTRIBUTESETINSTANCE_ID,
 OL.QTYORDERED, UO.UOMSYMBOL, OL.QTYDELIVERED
-ORDER BY ORGNAME, BPNAME, DOCUMENTNO]]>
-	</queryString>
+ORDER BY ORGNAME, BPNAME, DOCUMENTNO]]></query>
 	<field name="orgname" class="java.lang.String"/>
 	<field name="bpname" class="java.lang.String"/>
 	<field name="documentno" class="java.lang.String"/>
@@ -103,650 +97,446 @@ ORDER BY ORGNAME, BPNAME, DOCUMENTNO]]>
 	<field name="orderedqty" class="java.lang.String"/>
 	<field name="pendingqty" class="java.lang.String"/>
 	<field name="qtyinstock" class="java.lang.String"/>
-	<field name="aumsymbol" class="java.lang.String">
-		<fieldDescription><![CDATA[]]></fieldDescription>
+	<field name="aumsymbol" class="java.lang.String"
+		><description><![CDATA[]]></description>
 	</field>
 	<group name="orgname">
-		<groupExpression><![CDATA[$F{orgname}]]></groupExpression>
+		<expression><![CDATA[$F{orgname}]]></expression>
 		<groupHeader>
 			<band height="20" splitType="Stretch">
-				<staticText>
-					<reportElement key="staticText" style="GroupHeader_DarkGray" x="0" y="0" width="84" height="20" forecolor="#FFFFFF" uuid="ff9c4312-dbd5-45e1-b49d-98d3031c66be"/>
-					<box leftPadding="5">
+				<element kind="staticText" uuid="ff9c4312-dbd5-45e1-b49d-98d3031c66be" key="staticText" x="0" y="0" width="84" height="20" forecolor="#FFFFFF" fontName="Bitstream Vera Sans" fontSize="10.0" bold="true" hTextAlign="Left" vTextAlign="Middle" style="GroupHeader_DarkGray">
+					<box leftPadding="5" style="GroupHeader_DarkGray">
 						<pen lineWidth="0.0"/>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Left" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10" isBold="true"/>
-					</textElement>
 					<text><![CDATA[Organization]]></text>
-				</staticText>
-				<textField pattern="" isBlankWhenNull="false">
-					<reportElement key="textField" style="GroupHeader_DarkGray" x="84" y="0" width="698" height="20" forecolor="#FFFFFF" uuid="88112009-21a5-4081-b90d-1455e3a6e108"/>
-					<box leftPadding="5">
+				</element>
+				<element kind="textField" uuid="88112009-21a5-4081-b90d-1455e3a6e108" key="textField" x="84" y="0" width="698" height="20" forecolor="#FFFFFF" fontName="Bitstream Vera Sans" fontSize="10.0" pattern="" bold="true" blankWhenNull="false" hTextAlign="Left" vTextAlign="Middle" style="GroupHeader_DarkGray">
+					<box leftPadding="5" style="GroupHeader_DarkGray">
 						<pen lineWidth="0.0"/>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Left" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10" isBold="true"/>
-					</textElement>
-					<textFieldExpression><![CDATA[$F{orgname}]]></textFieldExpression>
-				</textField>
+					<expression><![CDATA[$F{orgname}]]></expression>
+				</element>
 			</band>
 		</groupHeader>
 		<groupFooter>
 			<band height="10" splitType="Stretch">
-				<line>
-					<reportElement key="line-6" x="1" y="9" width="780" height="1" forecolor="#555555" uuid="29106dfd-c1be-45d1-ac29-f830c90b2186">
-						<property name="local_mesure_unitx" value="pixel"/>
-						<property name="com.jaspersoft.studio.unit.x" value="px"/>
-						<property name="local_mesure_unitwidth" value="pixel"/>
-						<property name="com.jaspersoft.studio.unit.width" value="px"/>
-					</reportElement>
-				</line>
-				<line>
-					<reportElement key="line-17" stretchType="RelativeToBandHeight" x="0" y="0" width="1" height="10" forecolor="#555555" uuid="087d9158-0fe9-4a01-a7c9-e4b1d1037584"/>
-				</line>
-				<line>
-					<reportElement key="line-20" stretchType="RelativeToBandHeight" x="781" y="0" width="1" height="10" forecolor="#555555" uuid="132768a2-74db-47e3-a3a5-9190963e0234"/>
-				</line>
+				<element kind="line" uuid="29106dfd-c1be-45d1-ac29-f830c90b2186" key="line-6" x="1" y="9" width="780" height="1" forecolor="#555555">
+					<property name="local_mesure_unitx" value="pixel"/>
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+					<property name="local_mesure_unitwidth" value="pixel"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</element>
+				<element kind="line" uuid="087d9158-0fe9-4a01-a7c9-e4b1d1037584" key="line-17" x="0" y="0" width="1" height="10" forecolor="#555555" stretchType="ContainerHeight"/>
+				<element kind="line" uuid="132768a2-74db-47e3-a3a5-9190963e0234" key="line-20" x="781" y="0" width="1" height="10" forecolor="#555555" stretchType="ContainerHeight"/>
 			</band>
 		</groupFooter>
 	</group>
 	<group name="bpname">
-		<groupExpression><![CDATA[$F{bpname}]]></groupExpression>
+		<expression><![CDATA[$F{bpname}]]></expression>
 		<groupHeader>
 			<band height="40" splitType="Stretch">
-				<staticText>
-					<reportElement key="staticText" style="GroupHeader_DarkGray" x="20" y="10" width="105" height="20" forecolor="#FFFFFF" uuid="aa1795bd-4be1-45ea-a9fe-6355a5e8cabe"/>
-					<box leftPadding="5">
+				<element kind="staticText" uuid="aa1795bd-4be1-45ea-a9fe-6355a5e8cabe" key="staticText" x="20" y="10" width="105" height="20" forecolor="#FFFFFF" fontName="Bitstream Vera Sans" fontSize="10.0" bold="true" hTextAlign="Left" vTextAlign="Middle" style="GroupHeader_DarkGray">
+					<box leftPadding="5" style="GroupHeader_DarkGray">
 						<pen lineWidth="0.0"/>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Left" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10" isBold="true"/>
-					</textElement>
 					<text><![CDATA[Business Partner]]></text>
-				</staticText>
-				<textField pattern="" isBlankWhenNull="false">
-					<reportElement key="textField" style="GroupHeader_DarkGray" x="125" y="10" width="657" height="20" forecolor="#FFFFFF" uuid="6bf746dc-8310-45a7-a2c1-15ab0b46923c"/>
-					<box leftPadding="5">
+				</element>
+				<element kind="textField" uuid="6bf746dc-8310-45a7-a2c1-15ab0b46923c" key="textField" x="125" y="10" width="657" height="20" forecolor="#FFFFFF" fontName="Bitstream Vera Sans" fontSize="10.0" pattern="" bold="true" blankWhenNull="false" hTextAlign="Left" vTextAlign="Middle" style="GroupHeader_DarkGray">
+					<box leftPadding="5" style="GroupHeader_DarkGray">
 						<pen lineWidth="0.0"/>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Left" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10" isBold="true"/>
-					</textElement>
-					<textFieldExpression><![CDATA[$F{bpname}]]></textFieldExpression>
-				</textField>
-				<line>
-					<reportElement key="line-3" stretchType="RelativeToBandHeight" x="0" y="0" width="1" height="40" forecolor="#555555" uuid="566e10e7-b80e-492a-a9c7-f4d7e1918810"/>
-				</line>
-				<line>
-					<reportElement key="line-11" stretchType="RelativeToBandHeight" x="20" y="30" width="1" height="10" forecolor="#555555" uuid="0e41dc1d-c22f-4249-818c-4dfcd913c5c3"/>
-				</line>
-				<line>
-					<reportElement key="line-14" stretchType="RelativeToBandHeight" x="781" y="0" width="1" height="10" forecolor="#555555" uuid="f6eeb31c-7ad3-456a-a15a-631e12abce78"/>
-				</line>
-				<line>
-					<reportElement key="line-28" stretchType="RelativeToBandHeight" x="781" y="30" width="1" height="10" forecolor="#555555" uuid="c9578b97-27f1-45b1-bd2e-ec3c8885a5e1"/>
-				</line>
+					<expression><![CDATA[$F{bpname}]]></expression>
+				</element>
+				<element kind="line" uuid="566e10e7-b80e-492a-a9c7-f4d7e1918810" key="line-3" x="0" y="0" width="1" height="40" forecolor="#555555" stretchType="ContainerHeight"/>
+				<element kind="line" uuid="0e41dc1d-c22f-4249-818c-4dfcd913c5c3" key="line-11" x="20" y="30" width="1" height="10" forecolor="#555555" stretchType="ContainerHeight"/>
+				<element kind="line" uuid="f6eeb31c-7ad3-456a-a15a-631e12abce78" key="line-14" x="781" y="0" width="1" height="10" forecolor="#555555" stretchType="ContainerHeight"/>
+				<element kind="line" uuid="c9578b97-27f1-45b1-bd2e-ec3c8885a5e1" key="line-28" x="781" y="30" width="1" height="10" forecolor="#555555" stretchType="ContainerHeight"/>
 			</band>
 		</groupHeader>
 		<groupFooter>
 			<band height="10" splitType="Stretch">
-				<line>
-					<reportElement key="line-16" stretchType="RelativeToBandHeight" x="0" y="0" width="1" height="10" forecolor="#555555" uuid="75ce28ca-8bca-44a6-9fe1-fe5f0bd500cf"/>
-				</line>
-				<line>
-					<reportElement key="line-19" stretchType="RelativeToBandHeight" x="781" y="0" width="1" height="10" forecolor="#555555" uuid="40b3b316-9823-4dea-9e8d-9154dd8d9020"/>
-				</line>
-				<line>
-					<reportElement key="line-21" x="21" y="9" width="760" height="1" forecolor="#555555" uuid="1d92dfc8-554f-44c4-adad-2ed3d6e7a549">
-						<property name="local_mesure_unitx" value="pixel"/>
-						<property name="com.jaspersoft.studio.unit.x" value="px"/>
-						<property name="local_mesure_unitwidth" value="pixel"/>
-						<property name="com.jaspersoft.studio.unit.width" value="px"/>
-					</reportElement>
-				</line>
-				<line>
-					<reportElement key="line-23" stretchType="RelativeToBandHeight" x="20" y="0" width="1" height="10" forecolor="#555555" uuid="b36ef598-0de5-4fa6-843b-08a61d37aeab"/>
-				</line>
+				<element kind="line" uuid="75ce28ca-8bca-44a6-9fe1-fe5f0bd500cf" key="line-16" x="0" y="0" width="1" height="10" forecolor="#555555" stretchType="ContainerHeight"/>
+				<element kind="line" uuid="40b3b316-9823-4dea-9e8d-9154dd8d9020" key="line-19" x="781" y="0" width="1" height="10" forecolor="#555555" stretchType="ContainerHeight"/>
+				<element kind="line" uuid="1d92dfc8-554f-44c4-adad-2ed3d6e7a549" key="line-21" x="21" y="9" width="760" height="1" forecolor="#555555">
+					<property name="local_mesure_unitx" value="pixel"/>
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+					<property name="local_mesure_unitwidth" value="pixel"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</element>
+				<element kind="line" uuid="b36ef598-0de5-4fa6-843b-08a61d37aeab" key="line-23" x="20" y="0" width="1" height="10" forecolor="#555555" stretchType="ContainerHeight"/>
 			</band>
 		</groupFooter>
 	</group>
 	<group name="documentno">
-		<groupExpression><![CDATA[$F{documentno}]]></groupExpression>
+		<expression><![CDATA[$F{documentno}]]></expression>
 		<groupHeader>
 			<band height="60" splitType="Stretch">
-				<property name="local_mesure_unitheight" value="pixel"/>
-				<property name="com.jaspersoft.studio.unit.height" value="px"/>
-				<staticText>
-					<reportElement key="staticText" style="GroupHeader_DarkGray" x="39" y="0" width="159" height="20" forecolor="#FFFFFF" uuid="f6c1bbcd-938d-4d6f-876b-31c117009da7"/>
-					<box>
+				<element kind="staticText" uuid="f6c1bbcd-938d-4d6f-876b-31c117009da7" key="staticText" x="39" y="0" width="159" height="20" forecolor="#FFFFFF" fontName="Bitstream Vera Sans" fontSize="10.0" bold="true" hTextAlign="Center" vTextAlign="Middle" style="GroupHeader_DarkGray">
+					<box style="GroupHeader_DarkGray">
 						<pen lineWidth="0.0"/>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Center" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10" isBold="true"/>
-					</textElement>
 					<text><![CDATA[Order Document No.]]></text>
-				</staticText>
-				<textField isStretchWithOverflow="true" pattern="" isBlankWhenNull="false">
-					<reportElement key="textField" stretchType="RelativeToTallestObject" x="41" y="20" width="157" height="20" forecolor="#000000" uuid="e584b56a-ca5a-4b0f-80c3-421c26bdffe4"/>
+				</element>
+				<element kind="textField" uuid="e584b56a-ca5a-4b0f-80c3-421c26bdffe4" key="textField" x="41" y="20" width="157" height="20" forecolor="#000000" stretchType="ElementGroupHeight" fontName="Bitstream Vera Sans" fontSize="10.0" textAdjust="StretchHeight" pattern="" blankWhenNull="false" hTextAlign="Center" vTextAlign="Middle">
 					<box>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Center" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10"/>
-					</textElement>
-					<textFieldExpression><![CDATA[$F{documentno}]]></textFieldExpression>
-				</textField>
-				<textField pattern="" isBlankWhenNull="false">
-					<reportElement key="textField" x="198" y="20" width="85" height="20" forecolor="#000000" uuid="3d3efba5-1114-4286-b684-f2c4f7f4bf34"/>
+					<expression><![CDATA[$F{documentno}]]></expression>
+				</element>
+				<element kind="textField" uuid="3d3efba5-1114-4286-b684-f2c4f7f4bf34" key="textField" x="198" y="20" width="85" height="20" forecolor="#000000" fontName="Bitstream Vera Sans" fontSize="10.0" pattern="" blankWhenNull="false" hTextAlign="Center" vTextAlign="Middle">
 					<box>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Center" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10"/>
-					</textElement>
-					<textFieldExpression><![CDATA[$F{dateordered}]]></textFieldExpression>
-				</textField>
-				<staticText>
-					<reportElement key="staticText" style="GroupHeader_DarkGray" x="198" y="0" width="85" height="20" forecolor="#FFFFFF" uuid="b10ea17f-6508-4d2c-b1b8-c961f35396cb"/>
-					<box>
+					<expression><![CDATA[$F{dateordered}]]></expression>
+				</element>
+				<element kind="staticText" uuid="b10ea17f-6508-4d2c-b1b8-c961f35396cb" key="staticText" x="198" y="0" width="85" height="20" forecolor="#FFFFFF" fontName="Bitstream Vera Sans" fontSize="10.0" bold="true" hTextAlign="Center" vTextAlign="Middle" style="GroupHeader_DarkGray">
+					<box style="GroupHeader_DarkGray">
 						<pen lineWidth="0.0"/>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Center" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10" isBold="true"/>
-					</textElement>
 					<text><![CDATA[Order Date]]></text>
-				</staticText>
-				<textField pattern="" isBlankWhenNull="false">
-					<reportElement key="textField" x="283" y="20" width="93" height="20" forecolor="#000000" uuid="c6a14049-14af-40f2-b8f0-e8f4a2f83212"/>
+				</element>
+				<element kind="textField" uuid="c6a14049-14af-40f2-b8f0-e8f4a2f83212" key="textField" x="283" y="20" width="93" height="20" forecolor="#000000" fontName="Bitstream Vera Sans" fontSize="10.0" pattern="" blankWhenNull="false" hTextAlign="Center" vTextAlign="Middle">
 					<box>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Center" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10"/>
-					</textElement>
-					<textFieldExpression><![CDATA[$F{datepromised}]]></textFieldExpression>
-				</textField>
-				<staticText>
-					<reportElement key="staticText" style="GroupHeader_DarkGray" x="283" y="0" width="94" height="20" forecolor="#FFFFFF" uuid="ab307fb2-5493-45ea-8f69-43e4e206f048"/>
-					<box>
+					<expression><![CDATA[$F{datepromised}]]></expression>
+				</element>
+				<element kind="staticText" uuid="ab307fb2-5493-45ea-8f69-43e4e206f048" key="staticText" x="283" y="0" width="94" height="20" forecolor="#FFFFFF" fontName="Bitstream Vera Sans" fontSize="10.0" bold="true" hTextAlign="Center" vTextAlign="Middle" style="GroupHeader_DarkGray">
+					<box style="GroupHeader_DarkGray">
 						<pen lineWidth="0.0"/>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Center" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10" isBold="true"/>
-					</textElement>
 					<text><![CDATA[Delivery Date]]></text>
-				</staticText>
-				<textField pattern="" isBlankWhenNull="false">
-					<reportElement key="textField" x="376" y="20" width="120" height="20" forecolor="#000000" uuid="7b78125c-9698-496b-8f86-5df0181ad1bc"/>
+				</element>
+				<element kind="textField" uuid="7b78125c-9698-496b-8f86-5df0181ad1bc" key="textField" x="376" y="20" width="120" height="20" forecolor="#000000" fontName="Bitstream Vera Sans" fontSize="10.0" pattern="" blankWhenNull="false" hTextAlign="Center" vTextAlign="Middle">
 					<box>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Center" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10"/>
-					</textElement>
-					<textFieldExpression><![CDATA[($F{deliveryrule}!=null)?$F{deliveryrule}:new String(" ")]]></textFieldExpression>
-				</textField>
-				<staticText>
-					<reportElement key="staticText" style="GroupHeader_DarkGray" x="377" y="0" width="119" height="20" forecolor="#FFFFFF" uuid="b4cd6046-ab6e-4295-bae6-58f2a2636c50"/>
-					<box>
+					<expression><![CDATA[($F{deliveryrule}!=null)?$F{deliveryrule}:new String(" ")]]></expression>
+				</element>
+				<element kind="staticText" uuid="b4cd6046-ab6e-4295-bae6-58f2a2636c50" key="staticText" x="377" y="0" width="119" height="20" forecolor="#FFFFFF" fontName="Bitstream Vera Sans" fontSize="10.0" bold="true" hTextAlign="Center" vTextAlign="Middle" style="GroupHeader_DarkGray">
+					<box style="GroupHeader_DarkGray">
 						<pen lineWidth="0.0"/>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Center" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10" isBold="true"/>
-					</textElement>
 					<text><![CDATA[Delivery Terms]]></text>
-				</staticText>
-				<textField pattern="" isBlankWhenNull="false">
-					<reportElement key="textField" x="496" y="20" width="283" height="20" forecolor="#000000" uuid="a6584a5c-3923-4c4d-ab31-0cd2d76c0852"/>
+				</element>
+				<element kind="textField" uuid="a6584a5c-3923-4c4d-ab31-0cd2d76c0852" key="textField" x="496" y="20" width="283" height="20" forecolor="#000000" fontName="Bitstream Vera Sans" fontSize="10.0" pattern="" blankWhenNull="false" hTextAlign="Left" vTextAlign="Middle">
 					<box leftPadding="5">
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Left" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10"/>
-					</textElement>
-					<textFieldExpression><![CDATA[$F{deliverylocation}]]></textFieldExpression>
-				</textField>
-				<staticText>
-					<reportElement key="staticText" style="GroupHeader_DarkGray" x="496" y="0" width="286" height="20" forecolor="#FFFFFF" uuid="1441fe35-a6e2-41e8-8a70-c8b374391b18"/>
-					<box leftPadding="5">
+					<expression><![CDATA[$F{deliverylocation}]]></expression>
+				</element>
+				<element kind="staticText" uuid="1441fe35-a6e2-41e8-8a70-c8b374391b18" key="staticText" x="496" y="0" width="286" height="20" forecolor="#FFFFFF" fontName="Bitstream Vera Sans" fontSize="10.0" bold="true" hTextAlign="Left" vTextAlign="Middle" style="GroupHeader_DarkGray">
+					<box leftPadding="5" style="GroupHeader_DarkGray">
 						<pen lineWidth="0.0"/>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Left" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10" isBold="true"/>
-					</textElement>
 					<text><![CDATA[Delivery Location]]></text>
-				</staticText>
-				<staticText>
-					<reportElement key="staticText" style="GroupHeader_DarkGray" x="61" y="40" width="215" height="20" forecolor="#FFFFFF" uuid="8a4b8527-7a8b-4c0b-82a1-7a2a8db30030"/>
-					<box leftPadding="5">
+				</element>
+				<element kind="staticText" uuid="8a4b8527-7a8b-4c0b-82a1-7a2a8db30030" key="staticText" x="61" y="40" width="215" height="20" forecolor="#FFFFFF" fontName="Bitstream Vera Sans" fontSize="10.0" pdfFontName="Helvetica-Bold" bold="true" hTextAlign="Left" vTextAlign="Middle" style="GroupHeader_DarkGray">
+					<box leftPadding="5" style="GroupHeader_DarkGray">
 						<pen lineWidth="0.0"/>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Left" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10" isBold="true" pdfFontName="Helvetica-Bold"/>
-					</textElement>
 					<text><![CDATA[Product]]></text>
-				</staticText>
-				<staticText>
-					<reportElement key="staticText" style="GroupHeader_DarkGray" x="276" y="40" width="144" height="20" forecolor="#FFFFFF" uuid="12e657ab-c95c-4bb0-a3f0-4ea66c6a5f87"/>
-					<box>
+				</element>
+				<element kind="staticText" uuid="12e657ab-c95c-4bb0-a3f0-4ea66c6a5f87" key="staticText" x="276" y="40" width="144" height="20" forecolor="#FFFFFF" fontName="Bitstream Vera Sans" fontSize="10.0" bold="true" hTextAlign="Center" vTextAlign="Middle" style="GroupHeader_DarkGray">
+					<box style="GroupHeader_DarkGray">
 						<pen lineWidth="0.0"/>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Center" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10" isBold="true"/>
-					</textElement>
 					<text><![CDATA[Ordered Quantity]]></text>
-				</staticText>
-				<staticText>
-					<reportElement key="staticText" style="GroupHeader_DarkGray" x="420" y="40" width="130" height="20" forecolor="#FFFFFF" uuid="7333cea3-abaf-4a3e-bc5c-c373cf253d70"/>
-					<box>
+				</element>
+				<element kind="staticText" uuid="7333cea3-abaf-4a3e-bc5c-c373cf253d70" key="staticText" x="420" y="40" width="130" height="20" forecolor="#FFFFFF" fontName="Bitstream Vera Sans" fontSize="10.0" bold="true" hTextAlign="Center" vTextAlign="Middle" style="GroupHeader_DarkGray">
+					<box style="GroupHeader_DarkGray">
 						<pen lineWidth="0.0"/>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Center" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10" isBold="true"/>
-					</textElement>
 					<text><![CDATA[Pending Quantity]]></text>
-				</staticText>
-				<staticText>
-					<reportElement key="staticText" style="GroupHeader_DarkGray" x="550" y="40" width="170" height="20" forecolor="#FFFFFF" uuid="5e1d0a2b-7ec5-4229-87ac-66f99550f6c6">
-						<property name="local_mesure_unitwidth" value="pixel"/>
-						<property name="com.jaspersoft.studio.unit.width" value="px"/>
-					</reportElement>
-					<box>
+				</element>
+				<element kind="staticText" uuid="5e1d0a2b-7ec5-4229-87ac-66f99550f6c6" key="staticText" x="550" y="40" width="170" height="20" forecolor="#FFFFFF" fontName="Bitstream Vera Sans" fontSize="10.0" bold="true" hTextAlign="Center" vTextAlign="Middle" style="GroupHeader_DarkGray">
+					<property name="local_mesure_unitwidth" value="pixel"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+					<box style="GroupHeader_DarkGray">
 						<pen lineWidth="0.0"/>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Center" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10" isBold="true"/>
-					</textElement>
 					<text><![CDATA[Quantity in Stock]]></text>
-				</staticText>
-				<line>
-					<reportElement key="line-4" stretchType="RelativeToBandHeight" x="0" y="0" width="1" height="60" forecolor="#555555" uuid="8c1f0ecd-c59a-4a88-8b48-36908eb9b0fe"/>
-				</line>
-				<line>
-					<reportElement key="line-7" stretchType="RelativeToBandHeight" x="39" y="20" width="1" height="40" forecolor="#555555" uuid="ed4ff1d6-6dbb-470a-b535-8f40330dc250"/>
-				</line>
-				<line>
-					<reportElement key="line-10" stretchType="RelativeToBandHeight" x="20" y="0" width="1" height="60" forecolor="#555555" uuid="f4929536-4c7b-4304-933c-837a9ee5e459"/>
-				</line>
-				<line>
-					<reportElement key="line-13" stretchType="RelativeToBandHeight" x="781" y="20" width="1" height="20" forecolor="#555555" uuid="b96c6afe-79e1-44e5-826a-292c2dcfb286"/>
-				</line>
-				<line>
-					<reportElement key="line-26" stretchType="RelativeToBandHeight" x="781" y="40" width="1" height="20" forecolor="#555555" uuid="a42679da-b29e-4450-a1c5-c9786720dd4d"/>
-				</line>
-				<staticText>
-					<reportElement key="staticText" style="GroupHeader_DarkGray" positionType="FixRelativeToBottom" x="720" y="40" width="61" height="20" forecolor="#FFFFFF" uuid="0efad178-dc21-4bcd-b219-bae0adb342cb">
-						<property name="local_mesure_unitwidth" value="pixel"/>
-						<property name="com.jaspersoft.studio.unit.width" value="px"/>
-						<printWhenExpression><![CDATA[$P{showInAUM}==true]]></printWhenExpression>
-					</reportElement>
-					<box>
+				</element>
+				<element kind="line" uuid="8c1f0ecd-c59a-4a88-8b48-36908eb9b0fe" key="line-4" x="0" y="0" width="1" height="60" forecolor="#555555" stretchType="ContainerHeight"/>
+				<element kind="line" uuid="ed4ff1d6-6dbb-470a-b535-8f40330dc250" key="line-7" x="39" y="20" width="1" height="40" forecolor="#555555" stretchType="ContainerHeight"/>
+				<element kind="line" uuid="f4929536-4c7b-4304-933c-837a9ee5e459" key="line-10" x="20" y="0" width="1" height="60" forecolor="#555555" stretchType="ContainerHeight"/>
+				<element kind="line" uuid="b96c6afe-79e1-44e5-826a-292c2dcfb286" key="line-13" x="781" y="20" width="1" height="20" forecolor="#555555" stretchType="ContainerHeight"/>
+				<element kind="line" uuid="a42679da-b29e-4450-a1c5-c9786720dd4d" key="line-26" x="781" y="40" width="1" height="20" forecolor="#555555" stretchType="ContainerHeight"/>
+				<element kind="staticText" uuid="0efad178-dc21-4bcd-b219-bae0adb342cb" key="staticText" x="720" y="40" width="61" height="20" forecolor="#FFFFFF" positionType="FixRelativeToBottom" fontName="Bitstream Vera Sans" fontSize="10.0" bold="true" hTextAlign="Center" vTextAlign="Middle" style="GroupHeader_DarkGray">
+					<property name="local_mesure_unitwidth" value="pixel"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+					<printWhenExpression><![CDATA[$P{showInAUM}==true]]></printWhenExpression>
+					<box style="GroupHeader_DarkGray">
 						<pen lineWidth="0.0"/>
 						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 						<bottomPen lineWidth="0.0" lineColor="#000000"/>
 						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					</box>
-					<textElement textAlignment="Center" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10" isBold="true"/>
-					</textElement>
 					<text><![CDATA[Unit]]></text>
-				</staticText>
-				<line>
-					<reportElement key="line-8" stretchType="RelativeToBandHeight" x="60" y="40" width="1" height="20" forecolor="#555555" uuid="7ca66ccd-2a54-439f-b8a1-4634046bd4ff"/>
-				</line>
-				<staticText>
-					<reportElement key="staticText" style="GroupHeader_DarkGray" x="550" y="40" width="231" height="20" forecolor="#FFFFFF" uuid="0e18d02c-d9d8-410b-9370-fb2f05e4ff84">
-						<property name="local_mesure_unitwidth" value="pixel"/>
-						<property name="com.jaspersoft.studio.unit.width" value="px"/>
-						<property name="local_mesure_unitx" value="pixel"/>
-						<property name="com.jaspersoft.studio.unit.x" value="px"/>
-						<property name="local_mesure_unity" value="pixel"/>
-						<property name="com.jaspersoft.studio.unit.y" value="px"/>
-						<printWhenExpression><![CDATA[$P{showInAUM}==false]]></printWhenExpression>
-					</reportElement>
-					<box>
-						<pen lineWidth="0.0"/>
-						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-						<bottomPen lineWidth="0.0" lineColor="#000000"/>
-						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					</box>
-					<textElement textAlignment="Center" verticalAlignment="Middle">
-						<font fontName="Bitstream Vera Sans" size="10" isBold="true"/>
-					</textElement>
-					<text><![CDATA[Quantity in Stock]]></text>
-				</staticText>
-			</band>
-		</groupHeader>
-		<groupFooter>
-			<band height="10" splitType="Stretch">
-				<property name="local_mesure_unitheight" value="pixel"/>
-				<line>
-					<reportElement key="line-15" stretchType="RelativeToBandHeight" x="0" y="0" width="1" height="10" forecolor="#555555" uuid="47ea2eca-d4d8-4a25-8672-f3f1e00cc8e7"/>
-				</line>
-				<line>
-					<reportElement key="line-18" stretchType="RelativeToBandHeight" x="781" y="0" width="1" height="10" forecolor="#555555" uuid="9576eee7-3b52-4d95-b932-56a8b1ee7d31"/>
-				</line>
-				<line>
-					<reportElement key="line-22" stretchType="RelativeToBandHeight" x="20" y="0" width="1" height="10" forecolor="#555555" uuid="c8c361a7-294a-41ed-a314-98befa8b2184"/>
-				</line>
-				<line>
-					<reportElement key="line-24" stretchType="RelativeToBandHeight" x="39" y="0" width="1" height="10" forecolor="#555555" uuid="d8b0e0fb-f55d-4449-bcb5-f76902bb3ff2"/>
-				</line>
-				<line>
-					<reportElement key="line-25" x="40" y="9" width="741" height="1" forecolor="#555555" uuid="73752f52-4456-400a-ab96-8892dec30ce3">
-						<property name="local_mesure_unitx" value="pixel"/>
-						<property name="com.jaspersoft.studio.unit.x" value="px"/>
-						<property name="local_mesure_unitwidth" value="pixel"/>
-						<property name="com.jaspersoft.studio.unit.width" value="px"/>
-					</reportElement>
-				</line>
-				<line>
-					<reportElement key="line-27" x="61" y="0" width="720" height="1" forecolor="#555555" uuid="e9d4f804-36a6-47a9-998a-572e739381aa">
-						<property name="local_mesure_unitx" value="pixel"/>
-						<property name="com.jaspersoft.studio.unit.x" value="px"/>
-						<property name="local_mesure_unitwidth" value="pixel"/>
-						<property name="com.jaspersoft.studio.unit.width" value="px"/>
-						<property name="local_mesure_unity" value="pixel"/>
-						<property name="com.jaspersoft.studio.unit.y" value="px"/>
-					</reportElement>
-				</line>
-			</band>
-		</groupFooter>
-	</group>
-	<background>
-		<band splitType="Stretch"/>
-	</background>
-	<title>
-		<band height="56" splitType="Stretch">
-			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
-				<reportElement key="textField-2" style="Report_Title" x="0" y="0" width="782" height="26" uuid="52d052d2-36b0-4452-b9d4-ed9e955684e5"/>
-				<box leftPadding="5">
-					<pen lineWidth="0.0"/>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Left"/>
-				<textFieldExpression><![CDATA[$P{REPORT_TITLE}]]></textFieldExpression>
-			</textField>
-			<line>
-				<reportElement key="line-2" x="0" y="26" width="782" height="1" uuid="4f861921-dbce-471e-9061-ac56d250c754"/>
-			</line>
-			<textField isBlankWhenNull="false">
-				<reportElement key="textField-3" style="Report_Subtitle" x="0" y="31" width="782" height="18" uuid="667f87bb-1c97-4ab7-8a75-db520331ac4d"/>
-				<box leftPadding="5">
-					<pen lineWidth="0.0"/>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Left"/>
-				<textFieldExpression><![CDATA[$P{REPORT_SUBTITLE}]]></textFieldExpression>
-			</textField>
-			<line>
-				<reportElement key="line-1" x="0" y="49" width="782" height="1" uuid="7087cabe-fccc-41ff-b8f9-96570627f1cd"/>
-			</line>
-		</band>
-	</title>
-	<pageHeader>
-		<band splitType="Stretch"/>
-	</pageHeader>
-	<columnHeader>
-		<band height="2" splitType="Stretch"/>
-	</columnHeader>
-	<detail>
-		<band height="20" splitType="Stretch">
-			<property name="local_mesure_unitheight" value="pixel"/>
-			<property name="com.jaspersoft.studio.unit.height" value="px"/>
-			<textField pattern="" isBlankWhenNull="false">
-				<reportElement key="textField" style="Detail_Task" x="61" y="0" width="215" height="20" forecolor="#000000" uuid="1704bcd6-5519-4584-a72e-559a0c5bda4d"/>
-				<box leftPadding="5">
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Middle">
-					<font fontName="Bitstream Vera Sans" size="10"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{prodname}]]></textFieldExpression>
-			</textField>
-			<textField pattern="" isBlankWhenNull="false">
-				<reportElement key="textField" style="Detail_Task" x="276" y="0" width="144" height="20" forecolor="#000000" uuid="d5dfd9df-9bef-4534-b7dc-ef4524bf09a1"/>
-				<box rightPadding="5">
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="Bitstream Vera Sans" size="10"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{orderedqty}]]></textFieldExpression>
-			</textField>
-			<textField pattern="" isBlankWhenNull="false">
-				<reportElement key="textField" style="Detail_Task" x="420" y="0" width="130" height="20" forecolor="#000000" uuid="9fe4f1f8-849b-446f-8aad-a702f97532a4"/>
-				<box rightPadding="5">
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="Bitstream Vera Sans" size="10"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{pendingqty}]]></textFieldExpression>
-			</textField>
-			<textField pattern="" isBlankWhenNull="false">
-				<reportElement key="textField" style="Detail_Task" x="550" y="0" width="170" height="20" forecolor="#000000" uuid="bc400d8e-f7c9-4a15-a321-b9b3f7a80feb">
-					<printWhenExpression><![CDATA[$P{showInAUM}==true]]></printWhenExpression>
-				</reportElement>
-				<box rightPadding="5">
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="Bitstream Vera Sans" size="10"/>
-				</textElement>
-				<textFieldExpression><![CDATA[($F{qtyinstock}!=null)?$F{qtyinstock}:new String(" ")]]></textFieldExpression>
-			</textField>
-			<line>
-				<reportElement key="line-5" stretchType="RelativeToBandHeight" x="0" y="0" width="1" height="20" forecolor="#555555" uuid="797cfc33-4975-4047-af18-c34c3a551856">
-					<property name="local_mesure_unitheight" value="pixel"/>
-					<property name="com.jaspersoft.studio.unit.height" value="px"/>
-					<property name="local_mesure_unity" value="pixel"/>
-					<property name="com.jaspersoft.studio.unit.y" value="px"/>
-				</reportElement>
-			</line>
-			<line>
-				<reportElement key="line-8" stretchType="RelativeToBandHeight" x="39" y="0" width="1" height="20" forecolor="#555555" uuid="8c871f52-989e-416f-9a35-20d4ce1c4c1b"/>
-			</line>
-			<line>
-				<reportElement key="line-12" stretchType="RelativeToBandHeight" x="20" y="0" width="1" height="20" forecolor="#555555" uuid="f2bc874f-009b-48fd-bb92-603034693de0">
-					<property name="local_mesure_unity" value="pixel"/>
-					<property name="com.jaspersoft.studio.unit.y" value="px"/>
-					<property name="local_mesure_unitheight" value="pixel"/>
-					<property name="com.jaspersoft.studio.unit.height" value="px"/>
-				</reportElement>
-			</line>
-			<line>
-				<reportElement key="line-26" stretchType="RelativeToBandHeight" x="781" y="0" width="1" height="20" forecolor="#555555" uuid="1b0001f6-cbb1-4e30-bd3c-ee69a14713c9"/>
-			</line>
-			<textField pattern="" isBlankWhenNull="false">
-				<reportElement key="textField" style="Detail_Task" x="720" y="0" width="61" height="20" forecolor="#000000" uuid="affab195-eb89-42f0-b576-d39ea85f4a60">
-					<printWhenExpression><![CDATA[$P{showInAUM}==true]]></printWhenExpression>
-				</reportElement>
-				<box rightPadding="5">
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="Bitstream Vera Sans" size="10"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{aumsymbol}]]></textFieldExpression>
-			</textField>
-			<line>
-				<reportElement key="line-8" stretchType="RelativeToBandHeight" x="60" y="0" width="1" height="20" forecolor="#555555" uuid="55f2d804-357e-49c2-9efe-5c25a802e588"/>
-			</line>
-			<textField pattern="" isBlankWhenNull="false">
-				<reportElement key="textField" style="Detail_Task" x="550" y="0" width="231" height="20" forecolor="#000000" uuid="dea74cff-1396-482d-b3c5-c9ce80e22013">
+				</element>
+				<element kind="line" uuid="7ca66ccd-2a54-439f-b8a1-4634046bd4ff" key="line-8" x="60" y="40" width="1" height="20" forecolor="#555555" stretchType="ContainerHeight"/>
+				<element kind="staticText" uuid="0e18d02c-d9d8-410b-9370-fb2f05e4ff84" key="staticText" x="550" y="40" width="231" height="20" forecolor="#FFFFFF" fontName="Bitstream Vera Sans" fontSize="10.0" bold="true" hTextAlign="Center" vTextAlign="Middle" style="GroupHeader_DarkGray">
+					<property name="local_mesure_unitwidth" value="pixel"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="local_mesure_unitx" value="pixel"/>
 					<property name="com.jaspersoft.studio.unit.x" value="px"/>
 					<property name="local_mesure_unity" value="pixel"/>
 					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					<printWhenExpression><![CDATA[$P{showInAUM}==false]]></printWhenExpression>
+					<box style="GroupHeader_DarkGray">
+						<pen lineWidth="0.0"/>
+						<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+						<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+						<bottomPen lineWidth="0.0" lineColor="#000000"/>
+						<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					</box>
+					<text><![CDATA[Quantity in Stock]]></text>
+				</element>
+				<property name="local_mesure_unitheight" value="pixel"/>
+				<property name="com.jaspersoft.studio.unit.height" value="px"/>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="10" splitType="Stretch">
+				<element kind="line" uuid="47ea2eca-d4d8-4a25-8672-f3f1e00cc8e7" key="line-15" x="0" y="0" width="1" height="10" forecolor="#555555" stretchType="ContainerHeight"/>
+				<element kind="line" uuid="9576eee7-3b52-4d95-b932-56a8b1ee7d31" key="line-18" x="781" y="0" width="1" height="10" forecolor="#555555" stretchType="ContainerHeight"/>
+				<element kind="line" uuid="c8c361a7-294a-41ed-a314-98befa8b2184" key="line-22" x="20" y="0" width="1" height="10" forecolor="#555555" stretchType="ContainerHeight"/>
+				<element kind="line" uuid="d8b0e0fb-f55d-4449-bcb5-f76902bb3ff2" key="line-24" x="39" y="0" width="1" height="10" forecolor="#555555" stretchType="ContainerHeight"/>
+				<element kind="line" uuid="73752f52-4456-400a-ab96-8892dec30ce3" key="line-25" x="40" y="9" width="741" height="1" forecolor="#555555">
+					<property name="local_mesure_unitx" value="pixel"/>
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
 					<property name="local_mesure_unitwidth" value="pixel"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-					<printWhenExpression><![CDATA[$P{showInAUM}==false]]></printWhenExpression>
-				</reportElement>
-				<box rightPadding="5">
+				</element>
+				<element kind="line" uuid="e9d4f804-36a6-47a9-998a-572e739381aa" key="line-27" x="61" y="0" width="720" height="1" forecolor="#555555">
+					<property name="local_mesure_unitx" value="pixel"/>
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+					<property name="local_mesure_unitwidth" value="pixel"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+					<property name="local_mesure_unity" value="pixel"/>
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				</element>
+				<property name="local_mesure_unitheight" value="pixel"/>
+			</band>
+		</groupFooter>
+	</group>
+	<background splitType="Stretch"/>
+	<title height="56" splitType="Stretch">
+		<element kind="textField" uuid="52d052d2-36b0-4452-b9d4-ed9e955684e5" key="textField-2" x="0" y="0" width="782" height="26" textAdjust="StretchHeight" blankWhenNull="true" hTextAlign="Left" style="Report_Title">
+			<box leftPadding="5" style="Report_Title">
+				<pen lineWidth="0.0"/>
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<expression><![CDATA[$P{REPORT_TITLE}]]></expression>
+		</element>
+		<element kind="line" uuid="4f861921-dbce-471e-9061-ac56d250c754" key="line-2" x="0" y="26" width="782" height="1"/>
+		<element kind="textField" uuid="667f87bb-1c97-4ab7-8a75-db520331ac4d" key="textField-3" x="0" y="31" width="782" height="18" blankWhenNull="false" hTextAlign="Left" style="Report_Subtitle">
+			<box leftPadding="5" style="Report_Subtitle">
+				<pen lineWidth="0.0"/>
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<expression><![CDATA[$P{REPORT_SUBTITLE}]]></expression>
+		</element>
+		<element kind="line" uuid="7087cabe-fccc-41ff-b8f9-96570627f1cd" key="line-1" x="0" y="49" width="782" height="1"/>
+	</title>
+	<pageHeader splitType="Stretch"/>
+	<columnHeader height="2" splitType="Stretch"/>
+	<detail>
+		<band height="20" splitType="Stretch">
+			<element kind="textField" uuid="1704bcd6-5519-4584-a72e-559a0c5bda4d" key="textField" x="61" y="0" width="215" height="20" forecolor="#000000" fontName="Bitstream Vera Sans" fontSize="10.0" pattern="" blankWhenNull="false" hTextAlign="Left" vTextAlign="Middle" style="Detail_Task">
+				<box leftPadding="5" style="Detail_Task">
 					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 					<bottomPen lineWidth="0.0" lineColor="#000000"/>
 					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
 				</box>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="Bitstream Vera Sans" size="10"/>
-				</textElement>
-				<textFieldExpression><![CDATA[($F{qtyinstock}!=null)?$F{qtyinstock}:new String(" ")]]></textFieldExpression>
-			</textField>
+				<expression><![CDATA[$F{prodname}]]></expression>
+			</element>
+			<element kind="textField" uuid="d5dfd9df-9bef-4534-b7dc-ef4524bf09a1" key="textField" x="276" y="0" width="144" height="20" forecolor="#000000" fontName="Bitstream Vera Sans" fontSize="10.0" pattern="" blankWhenNull="false" hTextAlign="Center" vTextAlign="Middle" style="Detail_Task">
+				<box rightPadding="5" style="Detail_Task">
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineColor="#000000"/>
+					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<expression><![CDATA[$F{orderedqty}]]></expression>
+			</element>
+			<element kind="textField" uuid="9fe4f1f8-849b-446f-8aad-a702f97532a4" key="textField" x="420" y="0" width="130" height="20" forecolor="#000000" fontName="Bitstream Vera Sans" fontSize="10.0" pattern="" blankWhenNull="false" hTextAlign="Center" vTextAlign="Middle" style="Detail_Task">
+				<box rightPadding="5" style="Detail_Task">
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineColor="#000000"/>
+					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<expression><![CDATA[$F{pendingqty}]]></expression>
+			</element>
+			<element kind="textField" uuid="bc400d8e-f7c9-4a15-a321-b9b3f7a80feb" key="textField" x="550" y="0" width="170" height="20" forecolor="#000000" fontName="Bitstream Vera Sans" fontSize="10.0" pattern="" blankWhenNull="false" hTextAlign="Center" vTextAlign="Middle" style="Detail_Task">
+				<printWhenExpression><![CDATA[$P{showInAUM}==true]]></printWhenExpression>
+				<box rightPadding="5" style="Detail_Task">
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineColor="#000000"/>
+					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<expression><![CDATA[($F{qtyinstock}!=null)?$F{qtyinstock}:new String(" ")]]></expression>
+			</element>
+			<element kind="line" uuid="797cfc33-4975-4047-af18-c34c3a551856" key="line-5" x="0" y="0" width="1" height="20" forecolor="#555555" stretchType="ContainerHeight">
+				<property name="local_mesure_unitheight" value="pixel"/>
+				<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				<property name="local_mesure_unity" value="pixel"/>
+				<property name="com.jaspersoft.studio.unit.y" value="px"/>
+			</element>
+			<element kind="line" uuid="8c871f52-989e-416f-9a35-20d4ce1c4c1b" key="line-8" x="39" y="0" width="1" height="20" forecolor="#555555" stretchType="ContainerHeight"/>
+			<element kind="line" uuid="f2bc874f-009b-48fd-bb92-603034693de0" key="line-12" x="20" y="0" width="1" height="20" forecolor="#555555" stretchType="ContainerHeight">
+				<property name="local_mesure_unity" value="pixel"/>
+				<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				<property name="local_mesure_unitheight" value="pixel"/>
+				<property name="com.jaspersoft.studio.unit.height" value="px"/>
+			</element>
+			<element kind="line" uuid="1b0001f6-cbb1-4e30-bd3c-ee69a14713c9" key="line-26" x="781" y="0" width="1" height="20" forecolor="#555555" stretchType="ContainerHeight"/>
+			<element kind="textField" uuid="affab195-eb89-42f0-b576-d39ea85f4a60" key="textField" x="720" y="0" width="61" height="20" forecolor="#000000" fontName="Bitstream Vera Sans" fontSize="10.0" pattern="" blankWhenNull="false" hTextAlign="Center" vTextAlign="Middle" style="Detail_Task">
+				<printWhenExpression><![CDATA[$P{showInAUM}==true]]></printWhenExpression>
+				<box rightPadding="5" style="Detail_Task">
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineColor="#000000"/>
+					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<expression><![CDATA[$F{aumsymbol}]]></expression>
+			</element>
+			<element kind="line" uuid="55f2d804-357e-49c2-9efe-5c25a802e588" key="line-8" x="60" y="0" width="1" height="20" forecolor="#555555" stretchType="ContainerHeight"/>
+			<element kind="textField" uuid="dea74cff-1396-482d-b3c5-c9ce80e22013" key="textField" x="550" y="0" width="231" height="20" forecolor="#000000" fontName="Bitstream Vera Sans" fontSize="10.0" pattern="" blankWhenNull="false" hTextAlign="Center" vTextAlign="Middle" style="Detail_Task">
+				<property name="local_mesure_unitx" value="pixel"/>
+				<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				<property name="local_mesure_unity" value="pixel"/>
+				<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				<property name="local_mesure_unitwidth" value="pixel"/>
+				<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				<printWhenExpression><![CDATA[$P{showInAUM}==false]]></printWhenExpression>
+				<box rightPadding="5" style="Detail_Task">
+					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="0.0" lineColor="#000000"/>
+					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<expression><![CDATA[($F{qtyinstock}!=null)?$F{qtyinstock}:new String(" ")]]></expression>
+			</element>
+			<property name="local_mesure_unitheight" value="pixel"/>
+			<property name="com.jaspersoft.studio.unit.height" value="px"/>
 		</band>
 	</detail>
-	<columnFooter>
-		<band splitType="Stretch"/>
-	</columnFooter>
-	<pageFooter>
-		<band height="20" splitType="Stretch">
-			<textField pattern="" isBlankWhenNull="false">
-				<reportElement key="textField-4" x="573" y="5" width="171" height="15" forecolor="#000000" uuid="8de6f6ec-8e26-4146-9b9a-b84acd1cc658"/>
-				<box>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Right" verticalAlignment="Bottom">
-					<font fontName="Bitstream Vera Sans" size="8"/>
-				</textElement>
-				<textFieldExpression><![CDATA["Page " + $V{PAGE_NUMBER} + " of "]]></textFieldExpression>
-			</textField>
-			<textField evaluationTime="Report" pattern="" isBlankWhenNull="false">
-				<reportElement key="textField-5" mode="Transparent" x="746" y="5" width="36" height="15" forecolor="#000000" backcolor="#FFFFFF" uuid="93ab3149-915a-4981-85cf-bb72757996f1"/>
-				<box>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Bottom">
-					<font fontName="Bitstream Vera Sans" size="8"/>
-				</textElement>
-				<textFieldExpression><![CDATA["" + $V{PAGE_NUMBER}]]></textFieldExpression>
-			</textField>
-			<textField isBlankWhenNull="false">
-				<reportElement key="textField-6" x="364" y="5" width="87" height="15" forecolor="#000000" uuid="b7920865-7676-4111-9bc2-1fbe4628bdc4"/>
-				<box>
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Left" verticalAlignment="Bottom">
-					<font fontName="Bitstream Vera Sans" size="8"/>
-				</textElement>
-				<textFieldExpression><![CDATA[new Date()]]></textFieldExpression>
-			</textField>
-			<staticText>
-				<reportElement key="staticText-1" x="284" y="5" width="78" height="15" forecolor="#000000" uuid="6a33663e-c02e-4fda-99c7-98399479ad71"/>
-				<box topPadding="2">
-					<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-					<bottomPen lineWidth="0.0" lineColor="#000000"/>
-					<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
-				</box>
-				<textElement textAlignment="Right" verticalAlignment="Bottom">
-					<font fontName="Bitstream Vera Sans" size="8"/>
-				</textElement>
-				<text><![CDATA[Generated on]]></text>
-			</staticText>
-		</band>
+	<columnFooter splitType="Stretch"/>
+	<pageFooter height="20" splitType="Stretch">
+		<element kind="textField" uuid="8de6f6ec-8e26-4146-9b9a-b84acd1cc658" key="textField-4" x="573" y="5" width="171" height="15" forecolor="#000000" fontName="Bitstream Vera Sans" fontSize="8.0" pattern="" blankWhenNull="false" hTextAlign="Right" vTextAlign="Bottom">
+			<box>
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<expression><![CDATA["Page " + $V{PAGE_NUMBER} + " of "]]></expression>
+		</element>
+		<element kind="textField" uuid="93ab3149-915a-4981-85cf-bb72757996f1" key="textField-5" x="746" y="5" width="36" height="15" forecolor="#000000" backcolor="#FFFFFF" mode="Transparent" fontName="Bitstream Vera Sans" fontSize="8.0" evaluationTime="Report" pattern="" blankWhenNull="false" hTextAlign="Left" vTextAlign="Bottom">
+			<box>
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<expression><![CDATA["" + $V{PAGE_NUMBER}]]></expression>
+		</element>
+		<element kind="textField" uuid="b7920865-7676-4111-9bc2-1fbe4628bdc4" key="textField-6" x="364" y="5" width="87" height="15" forecolor="#000000" fontName="Bitstream Vera Sans" fontSize="8.0" blankWhenNull="false" hTextAlign="Left" vTextAlign="Bottom">
+			<box>
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<expression><![CDATA[new Date()]]></expression>
+		</element>
+		<element kind="staticText" uuid="6a33663e-c02e-4fda-99c7-98399479ad71" key="staticText-1" x="284" y="5" width="78" height="15" forecolor="#000000" fontName="Bitstream Vera Sans" fontSize="8.0" hTextAlign="Right" vTextAlign="Bottom">
+			<box topPadding="2">
+				<topPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<leftPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+				<bottomPen lineWidth="0.0" lineColor="#000000"/>
+				<rightPen lineWidth="0.0" lineStyle="Solid" lineColor="#000000"/>
+			</box>
+			<text><![CDATA[Generated on]]></text>
+		</element>
 	</pageFooter>
-	<summary>
-		<band splitType="Stretch"/>
-	</summary>
+	<summary splitType="Stretch"/>
 </jasperReport>

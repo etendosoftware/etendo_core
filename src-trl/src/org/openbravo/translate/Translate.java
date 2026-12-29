@@ -32,8 +32,10 @@ import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -64,12 +66,15 @@ public class Translate extends DefaultHandler {
   private static final Pattern LETTER_PATTERN = Pattern.compile("[a-zA-Z]");
   private static final List<String> translatableExtensions = Arrays.asList("html", "fo", "srpt",
       "jrxml");
+  private static final List<String> MODULES_FOLDERS = Arrays.asList("modules", "modules_core");
   private static final List<String> EXCLUDED_TAGS = Arrays.asList("script", "style");
   private static final Logger log = LogManager.getLogger();
 
   private XMLReader parser;
   private String extension;
 
+  // for each open element, whether it is a text field of a Jasper 7 report
+  private final Deque<Boolean> textFields = new ArrayDeque<>();
   private String actualTag;
   private String actualFile;
   private String actualPrefix;
@@ -78,7 +83,7 @@ public class Translate extends DefaultHandler {
 
   private String moduleLang = "";
   private String moduleID = "";
-  private Path moduleBasePath;
+  Path moduleBasePath;
   private Connection conn;
   private boolean canTranslateModule = true;
 
@@ -146,14 +151,9 @@ public class Translate extends DefaultHandler {
       modsInDev.add(mod.id);
     }
     for (TranslateData mod : mods) {
-      Path path;
-      if ("0".equals(mod.id)) {
-        path = obPath.resolve("src");
-      } else {
-        path = obPath.resolve(Paths.get("modules", mod.javapackage, "src"));
-        if (!Files.exists(path)) {
-          continue;
-        }
+      Path path = getSourcePath(obPath, mod.id, mod.javapackage);
+      if (path == null) {
+        continue;
       }
       log.info("Looking for translatable elements in " + mod.javapackage + " (" + mod.name + ")");
 
@@ -178,6 +178,20 @@ public class Translate extends DefaultHandler {
       log.info("No modules in development to look for translatable elements.");
     }
     destroy();
+  }
+
+  /** Returns the source folder of a module, or null if it has none. */
+  static Path getSourcePath(Path obPath, String moduleId, String javaPackage) {
+    if ("0".equals(moduleId)) {
+      return obPath.resolve("src");
+    }
+    for (String modulesFolder : MODULES_FOLDERS) {
+      Path path = obPath.resolve(Paths.get(modulesFolder, javaPackage, "src"));
+      if (Files.exists(path)) {
+        return path;
+      }
+    }
+    return null;
   }
 
   /**
@@ -241,7 +255,7 @@ public class Translate extends DefaultHandler {
    * @param fileParsing
    *          File to parse.
    */
-  private void parseFile(Path fileParsing) {
+  void parseFile(Path fileParsing) {
     actualFile = "/" + moduleBasePath.relativize(fileParsing).toString().replace("\\", "/");
 
     log.debug("File: " + actualFile);
@@ -296,6 +310,7 @@ public class Translate extends DefaultHandler {
    */
   @Override
   public void startDocument() {
+    textFields.clear();
   }
 
   /**
@@ -341,6 +356,11 @@ public class Translate extends DefaultHandler {
       actualPrefix = "";
     }
     actualTag = name.trim().toUpperCase();
+    if (actualTag.equals("EXPRESSION") && Boolean.TRUE.equals(textFields.peek())) {
+      // Jasper 7 uses "expression" also in images, subreports, variables... Only text fields have labels
+      actualTag = "TEXTFIELDEXPRESSION";
+    }
+    textFields.push("textField".equals(amap.getValue("kind")));
   }
 
   /**
@@ -356,6 +376,7 @@ public class Translate extends DefaultHandler {
     }
     translationText = null;
     actualTag = "";
+    textFields.poll();
   }
 
   /**
@@ -410,10 +431,13 @@ public class Translate extends DefaultHandler {
       return;
     }
     boolean translatableTxt = !(txt.equals("") || txt.toLowerCase().startsWith("xx") || isNumeric(txt));
-    if (!translatableTxt) {
-      return;
+    if (translatableTxt) {
+      registerLabel(txt);
     }
+  }
 
+  /** Marks the label as used, or creates it if it doesn't exist. */
+  void registerLabel(String txt) {
     log.debug("Checking [" + txt + "] from file" + actualFile + " - language: " + moduleLang);
     TranslateData t = getLabel(txt);
     if (t != null) {

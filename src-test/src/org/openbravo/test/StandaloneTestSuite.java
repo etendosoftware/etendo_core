@@ -118,6 +118,7 @@ import org.openbravo.scheduling.quartz.OpenbravoOracleJDBCDelegateTest;
 import org.openbravo.scheduling.quartz.OpenbravoPostgreJDBCDelegateTest;
 import org.openbravo.scheduling.trigger.MisfirePolicyTest;
 import org.openbravo.scheduling.trigger.TriggerProviderTest;
+import org.openbravo.report.jasper.JasperIntegrationTest;
 import org.openbravo.test.accounting.PostDocumentTest;
 import org.openbravo.test.accounting.PostedNoDocConfigTest;
 import org.openbravo.test.accounting.RecordID2Test;
@@ -195,6 +196,7 @@ import org.openbravo.test.referencedinventory.ReferencedInventoryTestSuite;
 import org.openbravo.test.reporting.AllJrxmlCompilation;
 import org.openbravo.test.reporting.BPContactEmailSelectorTest;
 import org.openbravo.test.reporting.CompiledReportsCacheTest;
+import org.openbravo.test.reporting.JasperReportsCompilation;
 import org.openbravo.test.reporting.ReportingUtilsTest;
 import org.openbravo.test.role.RoleTestSuite;
 import org.openbravo.test.role.inheritance.RoleInheritanceTestSuite;
@@ -240,6 +242,7 @@ import org.openbravo.test.xml.EntityXMLImportTestSingle;
 import org.openbravo.test.xml.EntityXMLImportTestWarning;
 import org.openbravo.test.xml.EntityXMLIssues;
 import org.openbravo.test.xml.UniqueConstraintImportTest;
+import org.openbravo.translate.TranslateTest;
 import org.openbravo.userinterface.selectors.test.ExpressionsTest;
 
 /**
@@ -446,7 +449,12 @@ import org.openbravo.userinterface.selectors.test.ExpressionsTest;
     // jasper
     AllJrxmlCompilation.class, //
     CompiledReportsCacheTest.class,
+    JasperIntegrationTest.class, //
+    JasperReportsCompilation.class, //
     ReportingUtilsTest.class, //
+
+    // translation
+    TranslateTest.class,
 
     // Product Services
     ServicesTest.class, //

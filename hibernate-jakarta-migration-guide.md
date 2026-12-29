@@ -31,7 +31,7 @@ Every entry is classified on three axes:
 Entries are grouped by area. Each one has a fixed ID made of its group's letter and a number:
 
 - **Environment and module upgrade:** M (module build and packaging), S (server installation and configuration), P (PostgreSQL 18).
-- **Code changes:** Q (Criteria API), H (HQL, native queries and Hibernate APIs), R (runtime behavior changes), A (Java 25 APIs), J (Jakarta EE), T (tests).
+- **Code changes:** Q (Criteria API), H (HQL, native queries and Hibernate APIs), R (runtime behavior changes), A (Java 25 APIs), D (reports, JasperReports 7), J (Jakarta EE), T (tests).
 
 ---
 
@@ -1166,6 +1166,130 @@ Search your module for `new URL(` in `src` and `src-test`. For each call:
 2. Move it inside the `try` block that handles the connection errors, or catch `MalformedURLException` / `IllegalArgumentException` where it is.
 
 This can be applied on Etendo 26: `URI.create(...).toURL()` behaves the same on Java 17.
+
+---
+
+## Reports (JasperReports 7)
+
+### D1. `.jrxml` files must be converted to the JasperReports 7 format
+
+**When it breaks:** Runtime (the report doesn't open or print) · **When:** Post · **How:** Automatic (`jasper.migrate`), then print the report to check it
+
+Etendo 27 uses **JasperReports 7.1.1** (Etendo 26: 6.17). Jasper 7 can't read the `.jrxml` format of earlier versions: the report fails with `JRException: Unable to load report`. Nothing fails when the module is built.
+
+A report is in the old format when its `<jasperReport>` tag contains `http://jasperreports.sourceforge.net/jasperreports`:
+
+```bash
+grep -rl --include=*.jrxml "sourceforge.net/jasperreports" modules/
+```
+
+#### How to migrate
+
+The Etendo Gradle plugin 27.1.0 ([M1](#m1-project-buildgradle-core-version-and-etendo-gradle-plugins-2710)) brings the task `jasper.migrate`. Don't rewrite the files by hand.
+
+1. Commit your modules, so that you can review the changes with `git diff`.
+2. Check the reports. `--check` changes nothing. Don't use `--dry-run`: it belongs to Gradle and skips the task without checking anything.
+
+    ```bash
+    ./gradlew jasper.migrate --check                                # all the modules in modules/
+    ./gradlew jasper.migrate --check -Ppkg=com.my.module            # one module
+    ./gradlew jasper.migrate --check -Ppkg=com.my.module,com.other  # several modules
+    ```
+
+3. Migrate them. The task validates **all** the reports first. If one is invalid, it stops and changes no file:
+
+    ```bash
+    ./gradlew jasper.migrate                   # accepts -Ppkg too
+    ./gradlew jasper.migrate --skip-invalid    # migrate the valid ones and leave the others as they are
+    ```
+
+4. Print each migrated report. The task checks the design of the report, not its Java expressions or its data.
+
+What the task lists:
+
+| Line | Meaning |
+|---|---|
+| `VALID` / `MIGRATED` | The report can be migrated / was migrated |
+| `INVALID` | The report can't be migrated, with the reason. Fix it, or convert it with Jaspersoft Studio 7 (open it and save it) |
+| `RECOMPILE` | A compiled `.jasper` file that Jasper 7 can't load ([D2](#d2-compiled-reports-jasper-must-be-compiled-again)) |
+
+- The official Jasper 6 library reads each report and the official Jasper 7 library writes it. A report is valid when Jasper 6 can read it, everything in it has an equivalent in Jasper 7, Jasper 7 reads the result again without differences and finds no new design errors, and the file can be written.
+- Reports already in the new format are not changed, so the task can run again at any time.
+- The folders `build` and `WebContent` are skipped.
+- XML comments and the original indentation are not kept. `.jrtx` style templates are not migrated.
+- The first run downloads both Jasper versions from the repositories of the project. They are not added to the project.
+
+What changes in the file:
+
+| Etendo 26 | Etendo 27 |
+|---|---|
+| `<jasperReport xmlns="…" xmlns:xsi="…" xsi:schemaLocation="…" …>` | `<jasperReport …>` without namespaces |
+| `<staticText>`, `<textField>`, `<image>`, `<line>`, `<rectangle>`, `<frame>`, `<subreport>`, … | `<element kind="staticText">`, `<element kind="textField">`, … |
+| `<reportElement x="" y="" width="" height="" style="">` inside the element | Attributes of `<element>` |
+| `<textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/>` | `hTextAlign="Right" vTextAlign="Middle" fontSize="8.0" bold="true"` on `<element>` |
+| `<textFieldExpression>`, `<variableExpression>`, `<groupExpression>`, `<subreportExpression>`, … | `<expression>` |
+| `<queryString>` | `<query language="sql">` |
+| `<import value="java.util.*"/>` | `<import>java.util.*</import>` |
+| `<title><band height="50">` (also `pageHeader`, `columnHeader`, `pageFooter`, `summary`, …) | `<title height="50">`. `detail`, `groupHeader` and `groupFooter` keep `<band>` |
+| `isStretchWithOverflow="true"` | `textAdjust="StretchHeight"` |
+| `isBlankWhenNull`, `isForPrompting`, `isDefault`, … | The same name without `is`: `blankWhenNull`, `forPrompting`, `default` |
+| `stretchType="RelativeToBandHeight"` | `stretchType="ContainerHeight"` |
+| `stretchType="RelativeToTallestObject"` | `stretchType="ElementGroupHeight"` |
+| `isSplitAllowed` | `splitType` |
+| `vAlign` in a style | `vTextAlign` and `vImageAlign` |
+| `<componentElement>` with `<jr:Code39>` | `<element kind="component"><component kind="barcode4j:Code39">` |
+| `<pieChart>`, `<barChart>`, … | `<element kind="chart" chartType="…">` |
+
+Reports written inside Java code (a `.jrxml` in a `String`) need the same change.
+
+---
+
+### D2. Compiled reports (`.jasper`) must be compiled again
+
+**When it breaks:** Runtime · **When:** Post · **How:** Assisted
+
+A `.jasper` file compiled with an earlier version can't be loaded: `InvalidClassException: net.sf.jasperreports.engine.base.JRBaseReport; incompatible types for field columnCount`. This also happens when only a **subreport** is compiled, for example `<expression><![CDATA[$P{SUBREPORT_DIR} + "MyReport_lines.jasper"]]></expression>`: the main report opens and the subreport fails.
+
+#### How to migrate
+
+1. Find the files: `find modules -name '*.jasper'`. `./gradlew jasper.migrate --check` lists the ones that Jasper 7 can't load (`RECOMPILE`).
+2. Convert the `.jrxml` ([D1](#d1-jrxml-files-must-be-converted-to-the-jasperreports-7-format)) and compile it again with JasperReports 7.1.1.
+3. Delete the `.jasper` files that no report or Java class uses. Etendo compiles `.jrxml` files when they are printed.
+
+---
+
+### D3. Borders without a width lose the width of the style
+
+**When it breaks:** Runtime (behavior change) · **When:** Pre · **How:** Automatic (`jasper.migrate`)
+
+When an element sets the color of a border but not its width, Jasper 6 took the width from the style of the element. Jasper 7 doesn't, and the border isn't printed. No error is shown.
+
+```xml title="Etendo 26"
+<style name="Header"><box><leftPen lineWidth="1.0"/></box></style>
+<!-- element with style="Header" -->
+<box><leftPen lineColor="#959595"/></box>
+```
+
+```xml title="Etendo 27"
+<box><leftPen lineWidth="1.0" lineColor="#959595"/></box>
+```
+
+`jasper.migrate` ([D1](#d1-jrxml-files-must-be-converted-to-the-jasperreports-7-format)) writes the width. Jaspersoft Studio doesn't: after converting with Studio, look for `<leftPen lineColor=`, `<rightPen lineColor=`, `<topPen lineColor=` and `<bottomPen lineColor=`.
+
+---
+
+### D4. JasperReports libraries and Java API
+
+**When it breaks:** Compile / Runtime · **When:** Post · **How:** Assisted
+
+- **Libraries split.** Jasper 7 moved features to separate libraries. Core brings `jasperreports`, `-jdt`, `-pdf`, `-pdf-core`, `-excel-poi`, `-charts`, `-chart-themes`, `-json`, `-data-adapters`, `-servlets`, `-spring` and `-barcode4j` (with `barcode4j` and ZXing). Remove your module's own copies of these libraries.
+- **PDF.** Core no longer brings `com.lowagie:itext:2.1.7`. **OpenPDF** 1.3.43 replaces it and keeps the `com.lowagie.text` packages. If a module adds iText 2.1.7 again, PDF reports fail with `NoSuchMethodError: BaseFont.setIncludeCidSet`. iText 5 (`com.itextpdf`) uses other packages and doesn't conflict. Tagged (accessible) PDFs, with the report property `net.sf.jasperreports.export.pdf.tagged=true`, are not supported: the export fails with `Tagged PDF export is not supported`.
+- **JFreeChart.** Core brings only `org.jfree:jfreechart:1.5.4`. The old `jfree:jfreechart:1.0.12` and `jfree:jcommon:1.0.15` were removed: together with 1.5 they make charts fail with `NoSuchMethodError: LegendTitle.setPosition`. In your code, `org.jfree.ui.*` and `org.jfree.util.*` moved to `org.jfree.chart.ui.*` and `org.jfree.chart.util.*`.
+- **Commons Collections.** Jasper 7 reads Java beans with `commons-beanutils2`, which needs `commons-collections4` 4.5.0. With an older version, reports that use `JRBeanCollectionDataSource` fail with `NoClassDefFoundError: ConcurrentReferenceHashMap`.
+- **Chart classes** moved from `net.sf.jasperreports.engine` to `net.sf.jasperreports.charts`.
+- **`JRFillContext`.** `getFillCache(key)` and `setFillCache(key, value)` were replaced by `getFillCache(key, Supplier)`.
+- **Report compiler.** Report expressions are compiled with ECJ 3.47.0 at Java 25 level, so they can use Java 25 syntax. ECJ 3.42 and later fail with the compiler that Jasper brings (`NullPointerException` in `ProblemReporter.moduleNotFound`), so core sets its own one in `jasperreports.properties`: `net.sf.jasperreports.compiler.java=org.openbravo.report.jasper.ReportJdtCompiler`. Keep that line if your project has its own copy of the file.
+- **Missing fonts.** A report that uses a font the server doesn't have (or `fontName=""`) stopped with `JRFontNotFoundException`. Core now sets `net.sf.jasperreports.awt.ignore.missing.font=true` in `jasperreports.properties`, so the text is printed with a replacement font. Install the font on the server if the report needs that exact one.
 
 ---
 

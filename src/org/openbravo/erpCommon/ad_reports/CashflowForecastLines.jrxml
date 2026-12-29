@@ -109,56 +109,56 @@
 					<text><![CDATA[Invoice No.]]></text>
 					<box leftPadding="5" rightPadding="5" style="Detail_Header">
 						<topPen lineWidth="1.0" lineColor="#959595"/>
-						<leftPen lineColor="#959595"/>
-						<rightPen lineColor="#959595"/>
+						<leftPen lineWidth="1.0" lineColor="#959595"/>
+						<rightPen lineWidth="1.0" lineColor="#959595"/>
 					</box>
 				</element>
 				<element kind="staticText" uuid="a43000e9-6cbe-48fe-8402-e94ddc81f10b" stretchType="ContainerHeight" x="305" y="27" width="125" height="15" forecolor="#010101" backcolor="#CBCBCB" fontSize="7.0" style="Detail_Header">
 					<text><![CDATA[Description]]></text>
 					<box leftPadding="5" rightPadding="5" style="Detail_Header">
 						<topPen lineWidth="1.0" lineColor="#959595"/>
-						<leftPen lineColor="#959595"/>
-						<rightPen lineColor="#959595"/>
+						<leftPen lineWidth="1.0" lineColor="#959595"/>
+						<rightPen lineWidth="1.0" lineColor="#959595"/>
 					</box>
 				</element>
 				<element kind="staticText" uuid="dcff7583-de1c-4c4f-b630-c80a4cfc2223" stretchType="ContainerHeight" x="65" y="27" width="55" height="15" forecolor="#010101" backcolor="#CBCBCB" fontSize="7.0" style="Detail_Header">
 					<text><![CDATA[Invoiced]]></text>
 					<box leftPadding="5" rightPadding="5" style="Detail_Header">
 						<topPen lineWidth="1.0" lineColor="#959595"/>
-						<leftPen lineColor="#959595"/>
-						<rightPen lineColor="#959595"/>
+						<leftPen lineWidth="1.0" lineColor="#959595"/>
+						<rightPen lineWidth="1.0" lineColor="#959595"/>
 					</box>
 				</element>
 				<element kind="staticText" uuid="af1621f1-12a8-49ec-9949-aab97b283a07" stretchType="ContainerHeight" x="10" y="27" width="55" height="15" forecolor="#010101" backcolor="#CBCBCB" fontSize="7.0" style="Detail_Header">
 					<text><![CDATA[Planned]]></text>
 					<box leftPadding="5" rightPadding="5" style="Detail_Header">
 						<topPen lineWidth="1.0" lineColor="#959595"/>
-						<leftPen lineColor="#959595"/>
-						<rightPen lineColor="#959595"/>
+						<leftPen lineWidth="1.0" lineColor="#959595"/>
+						<rightPen lineWidth="1.0" lineColor="#959595"/>
 					</box>
 				</element>
 				<element kind="staticText" uuid="1af92abe-8da5-4372-85e1-ee59633b9317" stretchType="ContainerHeight" x="180" y="27" width="125" height="15" forecolor="#010101" backcolor="#CBCBCB" fontSize="7.0" style="Detail_Header">
 					<text><![CDATA[Business Partner]]></text>
 					<box leftPadding="5" rightPadding="5" style="Detail_Header">
 						<topPen lineWidth="1.0" lineColor="#959595"/>
-						<leftPen lineColor="#959595"/>
-						<rightPen lineColor="#959595"/>
+						<leftPen lineWidth="1.0" lineColor="#959595"/>
+						<rightPen lineWidth="1.0" lineColor="#959595"/>
 					</box>
 				</element>
 				<element kind="staticText" uuid="b08915db-1af6-4833-a44b-a3e6946e755d" stretchType="ContainerHeight" x="430" y="27" width="65" height="15" forecolor="#010101" backcolor="#CBCBCB" fontSize="7.0" style="Detail_Header">
 					<text><![CDATA[Orig. Amount]]></text>
 					<box leftPadding="5" rightPadding="5" style="Detail_Header">
 						<topPen lineWidth="1.0" lineColor="#959595"/>
-						<leftPen lineColor="#959595"/>
-						<rightPen lineColor="#959595"/>
+						<leftPen lineWidth="1.0" lineColor="#959595"/>
+						<rightPen lineWidth="1.0" lineColor="#959595"/>
 					</box>
 				</element>
 				<element kind="staticText" uuid="15f0f0ea-a14e-4160-a73b-5ea88498a096" stretchType="ContainerHeight" x="495" y="27" width="59" height="15" forecolor="#010101" backcolor="#CBCBCB" fontSize="7.0" style="Detail_Header">
 					<text><![CDATA[Amount]]></text>
 					<box leftPadding="5" rightPadding="5" style="Detail_Header">
 						<topPen lineWidth="1.0" lineColor="#959595"/>
-						<leftPen lineColor="#959595"/>
-						<rightPen lineColor="#959595"/>
+						<leftPen lineWidth="1.0" lineColor="#959595"/>
+						<rightPen lineWidth="1.0" lineColor="#959595"/>
 					</box>
 				</element>
 				<element kind="line" uuid="474d78b2-0db4-41de-a2f3-47005eb8ec9f" stretchType="ContainerHeight" x="0" y="0" width="1" height="42">
