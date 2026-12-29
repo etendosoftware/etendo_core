@@ -1185,27 +1185,27 @@ grep -rl --include=*.jrxml "sourceforge.net/jasperreports" modules/
 
 #### How to migrate
 
-The Etendo Gradle plugin 27.1.0 ([M1](#m1-project-buildgradle-core-version-and-etendo-gradle-plugins-2710)) brings two tasks. Don't rewrite the files by hand.
+The Etendo Gradle plugin 27.1.0 ([M1](#m1-project-buildgradle-core-version-and-etendo-gradle-plugins-2710)) brings the task `jasper.migrate`. Don't rewrite the files by hand.
 
 1. Commit your modules, so that you can review the changes with `git diff`.
-2. Check the reports. This task changes nothing:
+2. Check the reports. `--check` changes nothing. Don't use `--dry-run`: it belongs to Gradle and skips the task without checking anything.
 
     ```bash
-    ./gradlew jasper.validate                                # all the modules in modules/
-    ./gradlew jasper.validate -Ppkg=com.my.module            # one module
-    ./gradlew jasper.validate -Ppkg=com.my.module,com.other  # several modules
+    ./gradlew jasper.migrate --check                                # all the modules in modules/
+    ./gradlew jasper.migrate --check -Ppkg=com.my.module            # one module
+    ./gradlew jasper.migrate --check -Ppkg=com.my.module,com.other  # several modules
     ```
 
 3. Migrate them. The task validates **all** the reports first. If one is invalid, it stops and changes no file:
 
     ```bash
-    ./gradlew jasper.migrate                                 # accepts -Ppkg too
-    ./gradlew jasper.migrate -PskipInvalid=true              # migrate the valid ones and leave the others as they are
+    ./gradlew jasper.migrate                   # accepts -Ppkg too
+    ./gradlew jasper.migrate --skip-invalid    # migrate the valid ones and leave the others as they are
     ```
 
-4. Print each migrated report. The tasks check the design of the report, not its Java expressions or its data.
+4. Print each migrated report. The task checks the design of the report, not its Java expressions or its data.
 
-What the tasks list:
+What the task lists:
 
 | Line | Meaning |
 |---|---|
@@ -1252,7 +1252,7 @@ A `.jasper` file compiled with an earlier version can't be loaded: `InvalidClass
 
 #### How to migrate
 
-1. Find the files: `find modules -name '*.jasper'`. `./gradlew jasper.validate` lists the ones that Jasper 7 can't load (`RECOMPILE`).
+1. Find the files: `find modules -name '*.jasper'`. `./gradlew jasper.migrate --check` lists the ones that Jasper 7 can't load (`RECOMPILE`).
 2. Convert the `.jrxml` ([D1](#d1-jrxml-files-must-be-converted-to-the-jasperreports-7-format)) and compile it again with JasperReports 7.1.1.
 3. Delete the `.jasper` files that no report or Java class uses. Etendo compiles `.jrxml` files when they are printed.
 
@@ -1289,6 +1289,7 @@ When an element sets the color of a border but not its width, Jasper 6 took the 
 - **Chart classes** moved from `net.sf.jasperreports.engine` to `net.sf.jasperreports.charts`.
 - **`JRFillContext`.** `getFillCache(key)` and `setFillCache(key, value)` were replaced by `getFillCache(key, Supplier)`.
 - **Report compiler.** Report expressions are compiled with ECJ 3.47.0 at Java 25 level, so they can use Java 25 syntax. ECJ 3.42 and later fail with the compiler that Jasper brings (`NullPointerException` in `ProblemReporter.moduleNotFound`), so core sets its own one in `jasperreports.properties`: `net.sf.jasperreports.compiler.java=org.openbravo.report.jasper.ReportJdtCompiler`. Keep that line if your project has its own copy of the file.
+- **Missing fonts.** A report that uses a font the server doesn't have (or `fontName=""`) stopped with `JRFontNotFoundException`. Core now sets `net.sf.jasperreports.awt.ignore.missing.font=true` in `jasperreports.properties`, so the text is printed with a replacement font. Install the font on the server if the report needs that exact one.
 
 ---
 

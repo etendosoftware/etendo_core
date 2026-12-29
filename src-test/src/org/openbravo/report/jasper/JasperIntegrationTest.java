@@ -97,6 +97,15 @@ public class JasperIntegrationTest {
     assertTrue(JasperExportManager.exportReportToPdf(print).length > 0);
   }
 
+  /** Reports use fonts that the server may not have, such as Courier New, or even an empty font name. */
+  @Test
+  void printsTextsWithAMissingFont() throws JRException {
+    JasperPrint print = fill(compile(textField("\"missing\"", " fontName=\"No such font\"")
+        + textField("\"empty\"", " fontName=\"\"")), null, null);
+    assertEquals(2, print.getPages().get(0).getElements().size());
+    assertTrue(JasperExportManager.exportReportToPdf(print).length > 0);
+  }
+
   /** Counts the executors that {@link SubreportRunnerFactory} creates. */
   public static class CountingFactory extends SubreportRunnerFactory {
     static final AtomicInteger EXECUTORS = new AtomicInteger();
@@ -129,8 +138,12 @@ public class JasperIntegrationTest {
   }
 
   private static String textField(String expression) {
-    return "<element kind=\"textField\" x=\"0\" y=\"0\" width=\"200\" height=\"20\"><expression><![CDATA["
-        + expression + "]]></expression></element>";
+    return textField(expression, "");
+  }
+
+  private static String textField(String expression, String attributes) {
+    return "<element kind=\"textField\" x=\"0\" y=\"0\" width=\"200\" height=\"20\"" + attributes
+        + "><expression><![CDATA[" + expression + "]]></expression></element>";
   }
 
   private static String subreport(int y) {
