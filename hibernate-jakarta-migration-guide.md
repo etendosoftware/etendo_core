@@ -1015,6 +1015,32 @@ Look for `group by` clauses that contain a function or a `case` with an `.id` in
 
 ---
 
+### H7. HQL: `coalesce` over entities
+
+**When it breaks:** Runtime · **When:** Pre · **How:** Assisted
+
+Hibernate 5 accepted joined entities as arguments of `coalesce`, for example to check that at least one of two left joins found a row. Hibernate 6 rejects the query:
+
+```text
+org.hibernate.query.sqm.produce.function.FunctionArgumentException: ... was not typed as an allowable function return type
+```
+
+#### How to migrate
+
+Use the `id` of each entity:
+
+```java title="Before"
+" where psd.paymentDetails is null and coalesce(ips, ops) is not null"
+```
+
+```java title="After"
+" where psd.paymentDetails is null and coalesce(ips.id, ops.id) is not null"
+```
+
+Look for `coalesce(` with arguments that are only an alias or an association, in Java and in HQL stored in the Application Dictionary. If the same expression is also in `group by`, see H6.
+
+---
+
 ## Runtime behavior changes
 
 These compile without errors but behave differently at runtime.
