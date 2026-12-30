@@ -965,6 +965,56 @@ This change typically appears in auto-generated `*SequenceContributor` classes u
 
 ---
 
+### H6. HQL: `group by` repeats an expression that uses the ID of a joined entity
+
+**When it breaks:** Runtime · **When:** Post · **How:** Assisted
+
+A query that has the same expression in `select` and `group by`, such as `coalesce(pt.id, t.id)`, worked on Hibernate 5. On Hibernate 6 it can fail when the expression uses the `id` of a joined entity. Hibernate 6 can take that ID from the foreign key column in `select` and from the joined table in `group by`. The two expressions are then different in SQL, and PostgreSQL rejects the query:
+
+```text
+ERROR: column "t1_0.parent_tax_id" must appear in the GROUP BY clause or be used in an aggregate function
+```
+
+It fails even when the query would return no rows. It is not limited to `coalesce`: `upper(t.id)` or a `case` over `t.id` fail in the same way. These cases are not affected:
+
+- Plain IDs (`select t.id ... group by t.id`).
+- Expressions over other properties, such as `coalesce(pt.name, t.name)`.
+- Queries that also group by the ID of the entity that holds the reference.
+
+#### How to migrate
+
+**Queries created in Java:** give the expression an alias in `select` and group by the alias. If the query also orders by the expression, use the alias there too:
+
+```java title="Before"
+"select coalesce(pt.id, t.id) as taxId, sum(it.taxAmount)"
+    + " from InvoiceTax it join it.tax t left join t.parentTaxRate pt"
+    + " group by coalesce(pt.id, t.id)"
+    + " order by coalesce(pt.id, t.id)"
+```
+
+```java title="After"
+"select coalesce(pt.id, t.id) as taxId, sum(it.taxAmount)"
+    + " from InvoiceTax it join it.tax t left join t.parentTaxRate pt"
+    + " group by taxId"
+    + " order by taxId"
+```
+
+**HQL tables (`AD_TABLE.HQLQUERY`) and their `HqlQueryTransformer` classes:** do not group by an alias. To count the rows, the data source replaces the whole `select` with `count(*)`, so the alias no longer exists and the query fails with `Could not interpret path expression`. Keep the expression in `group by` and wrap the one in `select` with `max()`. All the rows of a group have the same value, so the result does not change:
+
+```java title="Before"
+selectClause.append(" COALESCE(ips.finPaymentmethod.id, ops.finPaymentmethod.id) as paymentMethod, ");
+groupByClause.append(" COALESCE(ips.finPaymentmethod.id, ops.finPaymentmethod.id), ");
+```
+
+```java title="After"
+selectClause.append(" max(COALESCE(ips.finPaymentmethod.id, ops.finPaymentmethod.id)) as paymentMethod, ");
+groupByClause.append(" COALESCE(ips.finPaymentmethod.id, ops.finPaymentmethod.id), ");
+```
+
+Look for `group by` clauses that contain a function or a `case` with an `.id` inside, in Java and in HQL stored in the Application Dictionary. The build does not detect them: run each query once.
+
+---
+
 ## Runtime behavior changes
 
 These compile without errors but behave differently at runtime.
