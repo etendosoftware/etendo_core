@@ -161,6 +161,8 @@ Etendo 27 builds with **Gradle 9.9.4** (Etendo 26: Gradle 8.12.1). Gradle 9 itse
 
 2. Run Gradle with JDK 17 or later (`JAVA_HOME`). Etendo 27 itself needs Java 25: see [S4](#s4-java-25-for-gradle-and-tomcat).
 
+    The plugin checks both before building an Etendo 27 core: it stops with `ERROR: Incompatible Gradle version` on a Gradle older than 9.1.0.
+
 3. Check your **own** Gradle code: the project `build.gradle`, and any extra `*.gradle` scripts in the project or in your modules (for example `tasks.gradle`). The standard Etendo modules need no change for Gradle 9. Calls to removed APIs compile without errors, because Gradle scripts are Groovy, and fail only when the task runs (`MissingMethodException` / `Could not find method`):
 
     | Removed in Gradle 9 | Use instead |
@@ -267,6 +269,7 @@ Etendo 27 runs on **Java 25** (Eclipse Temurin 25.0.5 or later; Etendo 26: Java 
 
 - On Ubuntu servers managed with apt, the `openjdk-25-jdk` package also works (Ubuntu ships it with security updates, 22.04 included).
 - Check with `java -version` (Gradle prints its JVM with `./gradlew --version`) and in Tomcat's `catalina.out` (`Java Home`, `JVM Version`).
+- **The build checks it.** With an Etendo 27 core, `setup`, `install`, `update.database`, `export.database`, `smartbuild` and `compile.complete` stop with `ERROR: Incompatible Java version` when Gradle runs on a Java older than 25.0.5. With an earlier core, the plugin still asks only for Java 17. The check covers the Java that runs Gradle, not the one that runs Tomcat. To run only the check: `./gradlew checkJavaVersion`.
 
 ---
 
