@@ -1791,3 +1791,34 @@ void recordIsChecked() {
 
 !!! warning "Suite order is not guaranteed"
     A JUnit 5 `@Suite` runs nested suites first, then JUnit 4 classes, then JUnit 5 classes, whatever the order in `@SelectClasses`. A JUnit 4 `@RunWith(Suite.class)` ran them in the listed order. Tests must not depend on data left by, or absent because of, other tests: commit only what you clean up afterwards, and roll back the rest.
+
+---
+
+### T6. Spock tests: Groovy 4 and Spock 2.3
+
+**When it breaks:** Compile / Runtime (tests) · **When:** Post · **How:** Assisted
+
+Only for modules with their own Spock tests (Groovy test classes in `src-test`). Groovy 3 cannot compile tests on Java 25, so `com.etendoerp.testing.gradleplugin` 27.1.0 adds Groovy 4.0.29, Spock 2.3 and spock-reports 2.5.1 to the project. The tests get them without changes in the module.
+
+#### How to migrate
+
+1. Remove your own Groovy 3 or Spock dependencies (`org.codehaus.groovy:*`, `spock-*` for Groovy 3) from the module's `build.gradle`, if it declares them. Groovy 4 uses the group `org.apache.groovy`.
+2. Change the imports of the classes that Groovy 4 moved to another package:
+
+    | Groovy 3 | Groovy 4 |
+    |---|---|
+    | `groovy.util.XmlSlurper` | `groovy.xml.XmlSlurper` |
+    | `groovy.util.XmlParser` | `groovy.xml.XmlParser` |
+    | `groovy.util.AntBuilder` | `groovy.ant.AntBuilder` |
+
+    Groovy imports `groovy.util` by default, so a test may use these classes with no import: add the new one.
+
+3. Remove the `report` block from the `runner` section of `SpockConfig.groovy`, if you have that file. Spock 2.3 rejects it (`Cannot find a slot named 'enabled'`) and then finds no Spock test at all:
+
+    ```groovy title="SpockConfig.groovy: remove"
+    runner {
+        report {
+            enabled true
+        }
+    }
+    ```
