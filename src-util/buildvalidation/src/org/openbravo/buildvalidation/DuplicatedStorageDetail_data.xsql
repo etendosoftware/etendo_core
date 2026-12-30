@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+ *************************************************************************
+ * The contents of this file are subject to the Openbravo  Public  License
+ * Version  1.1  (the  "License"),  being   the  Mozilla   Public  License
+ * Version 1.1  with a permitted attribution clause; you may not  use this
+ * file except in compliance with the License. You  may  obtain  a copy of
+ * the License at http://www.openbravo.com/legal/license.html
+ * Software distributed under the License  is  distributed  on  an "AS IS"
+ * basis, WITHOUT WARRANTY OF ANY KIND, either express or implied. See the
+ * License for the specific  language  governing  rights  and  limitations
+ * under the License.
+ * The Original Code is Openbravo ERP.
+ * The Initial Developer of the Original Code is Openbravo SLU
+ * All portions are Copyright (C) 2026 Openbravo SLU
+ * All Rights Reserved.
+ * Contributor(s):  ______________________________________.
+ ************************************************************************
+-->
+
+<SqlClass name="DuplicatedStorageDetailData" package="org.openbravo.buildvalidation">
+  <SqlMethod name="duplicatedStorageDetail" type="preparedStatement" return="multiple">
+    <SqlMethodComment></SqlMethodComment>
+    <Sql><![CDATA[
+        SELECT c.name AS client,
+               p.name AS product,
+               l.value AS locator,
+               COUNT(*) AS duplicates
+        FROM m_storage_detail sd
+        JOIN ad_client c ON sd.ad_client_id = c.ad_client_id
+        JOIN m_product p ON sd.m_product_id = p.m_product_id
+        JOIN m_locator l ON sd.m_locator_id = l.m_locator_id
+        GROUP BY c.name,
+                 p.name,
+                 l.value,
+                 sd.m_product_id,
+                 sd.m_locator_id,
+                 sd.m_attributesetinstance_id,
+                 sd.c_uom_id,
+                 COALESCE(sd.m_product_uom_id, '-1')
+        HAVING COUNT(*) > 1
+        ORDER BY c.name,
+                 p.name,
+                 l.value
+      ]]></Sql>
+  </SqlMethod>
+  <SqlMethod name="existsDuplicatedStorageDetail" type="preparedStatement" return="boolean">
+    <SqlMethodComment></SqlMethodComment>
+    <Sql><![CDATA[
+        SELECT COUNT(*) AS EXISTING
+        FROM m_storage_detail
+        GROUP BY m_product_id,
+                 m_locator_id,
+                 m_attributesetinstance_id,
+                 c_uom_id,
+                 COALESCE(m_product_uom_id, '-1')
+        HAVING COUNT(*) > 1
+      ]]></Sql>
+  </SqlMethod>
+</SqlClass>

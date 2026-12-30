@@ -128,13 +128,13 @@
         <index-column name="M_REFINVENTORY_ID"/>
         <whereClause><![CDATA[M_REFINVENTORY_ID IS NOT NULL]]></whereClause>
       </index>
-      <unique name="M_STORAGE_DETAIL_UN">
-        <unique-column name="M_PRODUCT_ID"/>
-        <unique-column name="M_LOCATOR_ID"/>
-        <unique-column name="M_ATTRIBUTESETINSTANCE_ID"/>
-        <unique-column name="C_UOM_ID"/>
-        <unique-column name="M_PRODUCT_UOM_ID"/>
-      </unique>
+      <index name="M_STORAGE_DETAIL_UN" unique="true">
+        <index-column name="M_PRODUCT_ID"/>
+        <index-column name="M_LOCATOR_ID"/>
+        <index-column name="M_ATTRIBUTESETINSTANCE_ID"/>
+        <index-column name="C_UOM_ID"/>
+        <index-column name="functionBasedColumn" functionExpression="COALESCE(M_PRODUCT_UOM_ID,&apos;-1&apos;)"/>
+      </index>
       <check name="M_STORAGE_DETAIL_CHECK1"><![CDATA[QTYORDERONHAND IS NULL AND M_PRODUCT_UOM_ID IS NULL AND PREQTYORDERONHAND IS NULL OR QTYORDERONHAND IS NOT NULL AND M_PRODUCT_UOM_ID IS NOT NULL AND PREQTYORDERONHAND IS NOT NULL]]></check>
     </table>
   </database>
