@@ -13,7 +13,8 @@ import org.openbravo.test.base.OBBaseTest;
 /**
  * Checks that HQL can call database functions the way the Etendo database defines them, now that
  * Hibernate 6 type-checks function arguments: {@code to_number} accepts the overloads created by
- * the database prescript and {@code c_divide} is typed as numeric.
+ * the database prescript, {@code c_divide} is typed as numeric and {@code to_date} works with and
+ * without a format.
  */
 public class HqlDatabaseFunctionsTest extends OBBaseTest {
 
@@ -24,6 +25,25 @@ public class HqlDatabaseFunctionsTest extends OBBaseTest {
         .getSession()
         .createQuery("select " + expression + FROM_SYSTEM_CLIENT, BigDecimal.class)
         .uniqueResult();
+  }
+
+  private long countSystemClientWhere(String condition) {
+    return OBDal.getInstance()
+        .getSession()
+        .createQuery("select count(*)" + FROM_SYSTEM_CLIENT + " and " + condition, Long.class)
+        .uniqueResult();
+  }
+
+  @Test
+  public void toDateAcceptsTextWithFormat() {
+    assertEquals(1, countSystemClientWhere("c.creationDate > to_date('1900-12-31', 'YYYY-MM-DD')"));
+    assertEquals(0, countSystemClientWhere("c.creationDate < to_date('1900-12-31', 'YYYY-MM-DD')"));
+  }
+
+  @Test
+  public void toDateAcceptsTextWithoutFormat() {
+    assertEquals(1, countSystemClientWhere("c.creationDate > to_date('01-01-1900')"));
+    assertEquals(0, countSystemClientWhere("c.creationDate < to_date('01-01-1900')"));
   }
 
   @Test

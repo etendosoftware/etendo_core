@@ -102,14 +102,13 @@ public class EtendoPostgresDialect extends PostgreSQLDialect {
 
       @Override
       protected void registerToDate(FunctionContributions functionContributions) {
-        PatternFunctionDescriptorBuilder patternFunctionDescriptorBuilder = new PatternFunctionDescriptorBuilder(
-            functionContributions.getFunctionRegistry(),
-            "to_date",
-            FunctionKind.NORMAL,
-            "to_date($1, $2)"
-        );
-        patternFunctionDescriptorBuilder.setArgumentsValidator(StandardArgumentsValidators.between(1, 2));
-        patternFunctionDescriptorBuilder.setReturnTypeResolver(FunctionReturnType.TIMESTAMP_RETURN_TYPE).register();
+        // Rendered by name: to_date(text) is defined by the database prescript and
+        // to_date(text, format) by PostgreSQL
+        functionContributions.getFunctionRegistry()
+            .namedDescriptorBuilder("to_date")
+            .setArgumentsValidator(StandardArgumentsValidators.between(1, 2))
+            .setReturnTypeResolver(FunctionReturnType.TIMESTAMP_RETURN_TYPE)
+            .register();
       }
 
       @Override

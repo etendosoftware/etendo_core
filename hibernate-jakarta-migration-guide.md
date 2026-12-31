@@ -934,6 +934,24 @@ The same applies to a parameter that holds an ID: `where e.businessPartner = :bp
 
 Look for HQL that compares a property with a quoted value or an ID parameter, in Java (`" = '" + x.getId()`, `= :...Id`) and in HQL stored in the Application Dictionary (where clauses of tabs, selectors and HQL-based data sources).
 
+#### Dates compared with text
+
+The same check applies to dates. Hibernate 5 accepted a date property compared with a quoted value. Hibernate 6 rejects it:
+
+```text
+SemanticException: Cannot compare left expression of type 'java.sql.Timestamp' with right expression of type 'java.lang.String'
+```
+
+Use a bound date parameter. When the condition can only be text, such as a filter that a transformer adds to an HQL table, convert the value with `to_timestamp` and its format:
+
+```java title="Before"
+" and COALESCE(ips.expectedDate, ops.expectedDate) >= '" + value + "'"
+```
+
+```java title="After"
+" and COALESCE(ips.expectedDate, ops.expectedDate) >= to_timestamp('" + value + "', 'YYYY-MM-DD')"
+```
+
 ---
 
 ### H5. `Property.setValueGenerationStrategy()` → `Property.setValueGeneratorCreator()`
